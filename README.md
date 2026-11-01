@@ -50,6 +50,14 @@
 * **Optimistic Local Storage (Phase 1)**: Instant 0ms toggling for Favorites ❤️, Watchlist 🔖, and 1–10 Star Ratings stored via Zustand (`persist`).
 * **MERN Cloud Integration (Phase 2)**: Designed to seamlessly sync offline guest data to MongoDB Atlas via `POST /api/v1/library/sync`.
 
+### 🤖 6. Reusable AI Chatbot Assistant & RAG Engine (`ChatBot.jsx`)
+* **Retrieval-Augmented Generation (RAG)**: Dynamically grounds AI recommendations in the user's real personal film library (Favorites, Watchlist, 1–10 star ratings, and personal reviews) without hallucinations.
+* **Provider-Agnostic Adapter Pattern**: Pluggable architecture ready for Google AI Studio (Gemini), OpenAI, or Express Backend Proxy without changing the UI.
+* **Active Viewport Grounding**: Contextually understands the movie or show currently displayed on the user's screen.
+* **Cinematic Streaming & Smooth UX**: Auto-resizing multi-line textarea, smart bottom auto-scroll locks, and animated golden typing indicator.
+* **Bi-Directional Context Intelligence (`dir="auto"`)**: Seamlessly handles Arabic and English prompt/response mixes with zero broken typography or reversed punctuation.
+* **Defense-in-Depth Security & Indirect Injection Guard**: XML enclosure (`<retrieved_context>`) with strict untrusted data isolation to prevent malicious user comments from subverting AI instructions. Zero `dangerouslySetInnerHTML`.
+
 ---
 
 ## 🎨 Cinematic Design System Tokens
@@ -91,13 +99,19 @@ scout-frontend/
 │   │   ├── AppLayout.jsx
 │   │   └── queryClient.js
 │   ├── components/
+│   │   ├── chat/                 # Reusable AI Chatbot Component Suite
+│   │   │   ├── ChatBot.jsx       # Floating widget trigger & responsive container
+│   │   │   ├── ChatMessageList.jsx # Scrollable conversation list & welcome screen
+│   │   │   ├── ChatMessageItem.jsx # Message bubble (dir="auto", copy action, roles)
+│   │   │   ├── ChatInput.jsx     # Auto-resizing textarea & send triggers
+│   │   │   └── TypingIndicator.jsx # Animated pulse loading state
 │   │   ├── layout/               # Navbar, Footer
 │   │   ├── media/                # TrendingSpotlight, MediaCard, MediaCarousel, MediaGrid
 │   │   └── ui/                   # RatingBadge, Watchlist, FavoriteBadge, SmoothScrollContainer
-│   ├── hooks/                    # useMovies, useLibrary, useDebounce
+│   ├── hooks/                    # useMovies, useLibrary, useDebounce, useChat
 │   ├── locales/                  # en/common.json & ar/common.json
 │   ├── pages/                    # HomePage, SearchPage, MediaDetailsPage, FavoritesPage
-│   ├── services/                 # tmdb/movieApi.js (authenticated API fetch client)
+│   ├── services/                 # tmdb/movieApi.js, ai/chatService.js, ai/rag/ (retriever & augmenter)
 │   ├── store/                    # useStore.js (Zustand state slices)
 │   ├── utils/                    # constants.js, helpers.js (formatters, image CDN URLs)
 │   ├── i18n.js                   # i18next configuration & language detector
@@ -140,6 +154,14 @@ VITE_TMDB_ACCESS_TOKEN=your_v4_bearer_access_token_here
 
 # TMDB Image CDN Base URL
 VITE_TMDB_IMAGE_BASE=https://image.tmdb.org/t/p
+
+# AI Chatbot Configuration
+# Provider: 'gemini' (direct Google AI Studio), 'backend' (Express proxy), or 'mock' (offline dev)
+VITE_AI_PROVIDER=gemini
+# Direct Google Studio API key (used if VITE_AI_PROVIDER=gemini; optional when using backend proxy)
+VITE_GEMINI_API_KEY=your_google_ai_studio_api_key_here
+# Backend AI Proxy URL (used if VITE_AI_PROVIDER=backend)
+VITE_BACKEND_AI_URL=http://localhost:8000/api/v1/ai/chat
 ```
 
 ### 4. Running the App

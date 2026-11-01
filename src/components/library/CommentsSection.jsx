@@ -19,7 +19,6 @@ export default function CommentsSection({
 }) {
   const { t, i18n } = useTranslation()
   const {
-    comment,
     commentData,
     rating,
     setRating,
@@ -29,27 +28,28 @@ export default function CommentsSection({
   } = useLibrary(media)
 
   const [prevMediaId, setPrevMediaId] = useState(media?.id)
-  const [commentText, setCommentText] = useState(comment || '')
+  const [commentText, setCommentText] = useState(commentData?.comment || '')
   const [isEditing, setIsEditing] = useState(false)
   const [hoveredScore, setHoveredScore] = useState(null)
 
   // Reset local form state when navigating between different media items
   if (media?.id !== prevMediaId) {
     setPrevMediaId(media?.id)
-    setCommentText(comment || '')
+    setCommentText(commentData?.comment || '')
     setIsEditing(false)
   }
 
   const activeScore = hoveredScore !== null ? hoveredScore : rating
+  const effectiveRating = rating > 0 ? rating : (commentData?.score ?? 0)
+  const hasSelectedStars = effectiveRating > 0
+  const hasReview = Boolean(commentData)
 
   const handleSubmit = (e) => {
     e?.preventDefault()
-    if (!commentText.trim()) return
+    if (!hasSelectedStars) return
 
-    if (rating > 0 || commentData?.score > 0) {
-      setComments(commentText.trim(), rating)
-      setIsEditing(false)
-    }
+    setComments(commentText.trim(), effectiveRating)
+    setIsEditing(false)
   }
 
   const handleDelete = () => {
@@ -59,12 +59,12 @@ export default function CommentsSection({
   }
 
   const handleStartEdit = () => {
-    setCommentText(comment || '')
+    setCommentText(commentData?.comment || '')
     setIsEditing(true)
   }
 
   const handleCancelEdit = () => {
-    setCommentText(comment || '')
+    setCommentText(commentData?.comment || '')
     setIsEditing(false)
   }
 
@@ -169,14 +169,19 @@ export default function CommentsSection({
       </div>
 
       {/* 3. Comment Input / Editor */}
-      {(!comment || isEditing) && (
+      {(!hasReview || isEditing) && (
         <form onSubmit={handleSubmit} className="space-y-3 pt-1">
           <div className="space-y-1.5">
             <label
               htmlFor="user-comment-input"
               className="text-xs font-semibold text-foreground/90 flex items-center justify-between"
             >
-              <span>{t('comments.yourComment', 'Your Review & Comment')}</span>
+              <span>
+                {t('comments.yourComment', 'Your Review & Comment')}
+                <span className="text-[11px] font-normal text-muted ml-1.5">
+                  ({t('comments.optional', 'Optional')})
+                </span>
+              </span>
               <span className="text-[10px] font-mono text-muted">
                 {commentText.length}/500
               </span>
@@ -193,6 +198,17 @@ export default function CommentsSection({
               )}
               className="w-full p-3 text-sm text-foreground bg-surface-elevated/70 border border-border/60 rounded-xl placeholder:text-muted/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200 resize-none leading-relaxed"
             />
+            {!hasSelectedStars && commentText.trim().length > 0 && (
+              <p className="text-[11px] text-amber-500/90 dark:text-amber-400/90 font-medium flex items-center gap-1.5 pt-0.5">
+                <FaStar className="text-[10px]" />
+                <span>
+                  {t(
+                    'comments.rateFirstNotice',
+                    'Select a rating (1-10) with your review'
+                  )}
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2">
@@ -207,8 +223,14 @@ export default function CommentsSection({
             )}
             <button
               type="submit"
-              disabled={
-                !commentText.trim() || rating <= 0 || commentData?.score <= 0
+              disabled={!hasSelectedStars}
+              title={
+                !hasSelectedStars
+                  ? t(
+                      'comments.rateFirstNotice',
+                      'Select a rating (1-10) with your review'
+                    )
+                  : undefined
               }
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground shadow-md hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
             >
@@ -216,7 +238,7 @@ export default function CommentsSection({
               <span>
                 {isEditing
                   ? t('comments.update', 'Update')
-                  : t('comments.send', 'Post Comment')}
+                  : t('comments.send', 'Post Review')}
               </span>
             </button>
           </div>
@@ -224,7 +246,7 @@ export default function CommentsSection({
       )}
 
       {/* 4. Display Area for User Comment and Rating */}
-      {comment && !isEditing && (
+      {hasReview && !isEditing && (
         <div className="space-y-2 pt-2 border-t border-border/40">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -283,9 +305,11 @@ export default function CommentsSection({
               )}
             </div>
 
-            <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed break-words whitespace-pre-wrap">
-              {comment}
-            </p>
+            {commentData?.comment ? (
+              <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed break-words whitespace-pre-wrap">
+                {commentData.comment}
+              </p>
+            ) : null}
           </div>
         </div>
       )}

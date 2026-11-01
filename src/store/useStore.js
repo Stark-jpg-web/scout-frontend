@@ -107,13 +107,11 @@ export const useStore = create(
         setComments: (media, comment, score) => {
           set(
             (state) => {
-              if (
-                !media?.id ||
-                typeof comment !== 'string' ||
-                comment.trim().length === 0
-              ) {
+              if (!media?.id) {
                 return state
               }
+              const trimmedComment =
+                typeof comment === 'string' ? comment.trim() : ''
               const currentScore =
                 typeof score === 'number' && score > 0
                   ? score
@@ -123,10 +121,15 @@ export const useStore = create(
                   ? Math.max(1, Math.min(10, Math.round(currentScore)))
                   : 0
 
+              // Cannot post a review/comment without selecting stars
+              if (normalizedScore <= 0) {
+                return state
+              }
+
               const next = { ...state.comments }
               next[media.id] = {
                 id: media.id,
-                comment: comment.trim(),
+                comment: trimmedComment,
                 score: normalizedScore,
                 title:
                   media.title ||
@@ -210,7 +213,17 @@ export const useStore = create(
                 ratedAt: Date.now(),
                 isRated: true,
               }
-              return { ratings: next }
+              let nextComments = state.comments
+              if (state.comments[media.id]) {
+                nextComments = {
+                  ...state.comments,
+                  [media.id]: {
+                    ...state.comments[media.id],
+                    score: normalizedScore,
+                  },
+                }
+              }
+              return { ratings: next, comments: nextComments }
             },
             false,
             'setRating'
