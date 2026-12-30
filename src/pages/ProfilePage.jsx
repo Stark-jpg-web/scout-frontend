@@ -524,8 +524,8 @@ export default function ProfilePage() {
   }
   const labels = {
     imageLimit: L(
-      'JPEG, PNG or WebP · Up to 5 MB · At least 128 × 128 · Maximum 25 MP',
-      'JPEG أو PNG أو WebP · حتى 5 ميغابايت · 128 × 128 على الأقل · حتى 25 ميغابكسل'
+      'JPEG, PNG or WebP · Up to 4 MB · At least 128 × 128 · Maximum 25 MP',
+      'JPEG أو PNG أو WebP · حتى 4 ميغابايت · 128 × 128 على الأقل · حتى 25 ميغابكسل'
     ),
     chooseImage: L(
       'Choose an image or drop it here',

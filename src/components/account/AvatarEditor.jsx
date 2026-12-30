@@ -25,7 +25,7 @@ export default function AvatarEditor({
   const choose = (next) => {
     if (!next || busy) return
     if (
-      next.size > 5 * 1024 * 1024 ||
+      next.size > 4 * 1024 * 1024 ||
       !['image/jpeg', 'image/png', 'image/webp'].includes(next.type)
     ) {
       setError(label('imageLimit'))

@@ -308,7 +308,7 @@
     "privacyEmailTitle": "Account emails",
     "privacyEmail": "Resend processes your recipient address and account-email content to deliver verification, welcome and password-reset messages. Access links expire after 15 minutes and reset links after 10 minutes. Treat these links as private. Requesting a link does not subscribe you to marketing emails.",
     "privacyProvidersTitle": "Connected services",
-    "privacyProviders": "Account data is stored in the configured MongoDB database. TMDB receives requests needed to load film and TV information, including your searches. Playing a YouTube trailer connects to YouTube. The site includes Vercel Speed Insights for performance measurements. Google and Facebook sign-in are not enabled.",
+    "privacyProviders": "Account data is stored in the configured MongoDB database. TMDB receives requests needed to load film and TV information, including your searches. Playing a YouTube trailer connects to YouTube. The site includes Vercel Speed Insights for performance measurements. Google and Facebook sign-in are not enabled. Cloudinary stores and delivers optimized profile pictures through a public image CDN when cloud avatar storage is configured.",
     "privacyRetentionTitle": "Retention and deletion",
     "privacyRetention": "Browser collections stay until removed through Scout or browser storage controls. Account data is retained in the database. Account deletion currently deactivates a profile rather than permanently erasing its records. Verification challenges expire and are removed automatically by database cleanup. Operational server and email-provider logs may retain request or delivery information.",
     "privacyControlTitle": "Your choices",

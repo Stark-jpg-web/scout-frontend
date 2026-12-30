@@ -1,4 +1,11 @@
 export function avatarUrl(path) {
+  if (
+    typeof path === 'string' &&
+    /^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\/[a-zA-Z0-9_./,-]+\.webp$/.test(
+      path
+    )
+  )
+    return path
   if (!path || !/^\/img\/avatars\/[a-f0-9-]+\.webp$/.test(path)) return ''
   const api = import.meta.env.VITE_API_BASE_URL || '/api/v1'
   return new URL(path, new URL(api, window.location.origin)).href

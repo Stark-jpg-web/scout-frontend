@@ -23,5 +23,12 @@ export async function accountRequest(
     error.status = response.status
     throw error
   }
+  if (response.status !== 204 && data === null) {
+    const error = new Error(
+      'The account service returned an unexpected response. Check that the API proxy is configured.'
+    )
+    error.status = 502
+    throw error
+  }
   return data
 }

@@ -1,8 +1,15 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render as testingRender, screen, fireEvent, act } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import TrendingSpotlight from '../TrendingSpotlight.jsx'
 import useStore from '../../../store/useStore.js'
+
+function render(element) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+  client.setQueryData(['account', 'session'], null)
+  return testingRender(<QueryClientProvider client={client}>{element}</QueryClientProvider>)
+}
 
 // Simple mock for i18next
 vi.mock('react-i18next', () => ({

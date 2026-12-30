@@ -151,3 +151,7 @@ This frontend is optimized for deployment on **Vercel** or **Netlify**:
 ## User profiles
 
 The `/profile` page supports editable identity and date of birth, profile pictures, expiring emoji statuses, featured favorites, backdrops, genres and database preferences. See the [profile implementation and testing guide](../scout-backend/docs/PROFILE.md). Profile activity reads the database library. Browser collection syncing remains separate.
+
+## Vercel deployment
+
+See the [Vercel deployment guide](../scout-backend/docs/VERCEL.md) for MongoDB connection reuse, frontend API routing, Cloudinary Free avatar storage, environment variables, migration and verification.

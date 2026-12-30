@@ -8,8 +8,8 @@ export function useSession() {
     queryKey: sessionKey,
     queryFn: async ({ signal }) => {
       try {
-        return (await accountRequest('/me', { method: 'GET', signal })).data
-          .user
+        const result = await accountRequest('/me', { method: 'GET', signal })
+        return result?.data?.user ?? null
       } catch (error) {
         if (error.status === 401) return null
         throw error

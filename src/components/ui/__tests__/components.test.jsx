@@ -1,11 +1,18 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render as testingRender, screen, fireEvent } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import RatingBadge from '../RatingBadge.jsx'
 import FavoriteBadge from '../FavoriteBadge.jsx'
 import Watchlist from '../Watchlist.jsx'
 import MediaTypeSwitcher from '../MediaTypeSwitcher.jsx'
 import useStore from '../../../store/useStore.js'
+
+function render(element) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+  client.setQueryData(['account', 'session'], null)
+  return testingRender(<QueryClientProvider client={client}>{element}</QueryClientProvider>)
+}
 
 // Helper wrapper to provide routing context
 function renderWithRouter(ui) {
