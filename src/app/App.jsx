@@ -15,6 +15,7 @@ const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const PasswordPage = lazy(() => import('../pages/PasswordPage.jsx'))
 const PrivacyPage = lazy(() => import('../pages/PrivacyPage.jsx'))
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'))
 
 function PageFallback() {
   return (
@@ -61,7 +62,7 @@ function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </Suspense>
