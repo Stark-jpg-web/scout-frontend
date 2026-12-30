@@ -1,20 +1,20 @@
 import { memo } from 'react'
 import { FaRegHeart, FaHeart } from 'react-icons/fa'
 import { useTranslation } from 'react-i18next'
-import useStore from '../../store/useStore.js'
+import useLibrary from '../../hooks/useLibrary.js'
 
 function FavoriteBadge({ media }) {
   const { t } = useTranslation()
-  const id = media?.id
-  const isFavorite = useStore((state) => Boolean(id && state.favorites[id]))
-  const toggleFavorite = useStore((state) => state.toggleFavorite)
+  const { isFavorite, toggleFavorite, busy, error } = useLibrary(media)
 
   return (
     <button
       type="button"
+      disabled={busy}
+      title={error?.message}
       onClick={(e) => {
         e.stopPropagation()
-        if (media) toggleFavorite(media)
+        if (media) toggleFavorite()
       }}
       aria-label={
         isFavorite

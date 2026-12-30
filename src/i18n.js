@@ -28,7 +28,7 @@ i18n.use(initReactI18next).init({
   },
 })
 i18n.on('languageChanged', (language) => {
-  localStorage.setItem('framefinder-language', language)
+  if (document.documentElement.dataset.authenticated !== 'true') localStorage.setItem('framefinder-language', language)
   changeDocumentDirection(language)
 })
 

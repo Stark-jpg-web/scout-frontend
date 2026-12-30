@@ -1,3 +1,4 @@
+import { getMediaType } from '../../utils/mediaIdentity.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -255,7 +256,7 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
     t('media.untitled')
 
   const date = formatDate(currentMedia)
-  const mediaType = currentMedia.title !== undefined ? 'movie' : 'tv'
+  const mediaType = getMediaType(currentMedia)
   const detailUrl = `/${mediaType}/${currentMedia.id}`
 
   const backdropSm = currentMedia.backdrop_path

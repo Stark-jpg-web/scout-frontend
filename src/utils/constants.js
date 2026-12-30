@@ -1,3 +1,4 @@
+import { getMediaType } from './mediaIdentity.js'
 import { useTranslation } from 'react-i18next'
 
 export const TMDB_IMAGE_BASE_URL =
@@ -233,10 +234,7 @@ export function openMediaDetail(
   }
   if (!navigate || !media || !media.id) return
 
-  const type =
-    media.media_type ||
-    (media.title !== undefined ? 'movie' : 'tv') ||
-    fallbackType
+  const type = getMediaType(media, fallbackType)
 
   navigate(`/${type}/${media.id}`)
 }

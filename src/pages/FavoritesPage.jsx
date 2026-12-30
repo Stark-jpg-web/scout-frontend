@@ -1,10 +1,12 @@
+import AccountNotice from '../components/account/AccountNotice'
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImLibrary } from 'react-icons/im'
 import MediaGrid from '../components/media/MediaGrid.jsx'
 import EmptyState from '../components/library/EmptyState.jsx'
 import CollectionFilterToolbar from '../components/library/CollectionFilterToolbar.jsx'
-import useStore from '../store/useStore.js'
+import { useCollections } from '../hooks/useCollections'
+import LibraryImport from '../components/library/LibraryImport'
 import { CURATED_GENRES } from '../utils/constants.js'
 import { FaHeart } from 'react-icons/fa'
 import { useHydratedLibrary } from '../hooks/useLibrary.js'
@@ -17,7 +19,7 @@ function FavoritesPage() {
   const [sortBy, setSortBy] = useState('date_desc')
   const [sortByGenre, setSortByGenre] = useState('all')
 
-  const favorites = useStore((state) => state.favorites)
+  const { favorites, isPending, error, refetch } = useCollections()
   const allFavoritesItems = useMemo(() => Object.values(favorites || {}), [favorites])
   const hydratedFavorites = useHydratedLibrary(allFavoritesItems)
 
@@ -77,6 +79,11 @@ function FavoritesPage() {
           {t('favorites.title')} <FaHeart className="text-red-500" />
         </h2>
       </div>
+
+      <AccountNotice />
+      <LibraryImport />
+      {isPending && <p role="status">{t('general.loading', 'Loading…')}</p>}
+      {error && <button className="profile-button" onClick={() => refetch()}>{t('account.retry', 'Retry')}</button>}
 
       <CollectionFilterToolbar
         mediaType={mediaType}

@@ -1,186 +1,161 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { FaSun, FaMoon, FaGlobe } from 'react-icons/fa'
+import { FaSignOutAlt } from 'react-icons/fa'
 import BrandLogo from '../ui/BrandLogo'
+import PreferencesControls from '../ui/PreferencesControls'
 import SettingsDropdown from '../ui/SettingsDropdown'
-import useStore from '../../store/useStore'
+import AccountButton from '../account/AccountButton'
+import { useAccountActions, useSession } from '../../hooks/useSession'
 
-function Navbar() {
+export default function Navbar() {
   const { t, i18n } = useTranslation()
-  const [isOpen, setIsOpen] = useState(false)
-
-  const theme = useStore((state) => state.theme)
-  const toggleTheme = useStore((state) => state.toggleTheme)
-
-  const currentLang = i18n.resolvedLanguage || i18n.language || 'en'
-  const isArabic = currentLang.startsWith('ar')
-
-  // Close mobile menu on escape key
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
-
-  const navLinks = [
-    { to: '/', label: t('navigation.discover'), end: true },
-    { to: '/search', label: t('navigation.search') },
-    {
-      to: '/favorites',
-      label: t('navigation.favorites'),
-    },
-    { to: '/watchlist', label: t('navigation.watchlist') },
+  const ar = i18n.language.startsWith('ar')
+  const { data: user } = useSession()
+  const { signOut } = useAccountActions()
+  const [open, setOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+  const links = [
+    ['/', 'discover'],
+    ['/search', 'search'],
+    ['/favorites', 'favorites'],
+    ['/watchlist', 'watchlist'],
   ]
-
-  const getNavLinkClass = ({ isActive }) =>
-    `px-3.5 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-      isActive
-        ? 'bg-surface-elevated text-primary font-semibold shadow-sm'
-        : 'text-muted hover:text-foreground hover:bg-surface-elevated/60'
-    }`
-
-  const getMobileNavLinkClass = ({ isActive }) =>
-    `block px-4 py-3 rounded-xl text-base font-medium transition-colors duration-200 ${
-      isActive
-        ? 'bg-surface-muted text-primary font-semibold'
-        : 'text-foreground hover:bg-surface-elevated text-muted'
-    }`
-
+  const navigation = links.map(([to, key]) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={to === '/'}
+      onClick={() => setOpen(false)}
+      className={({ isActive }) =>
+        `rounded-xl px-3 py-3 text-sm font-medium ${isActive ? 'text-primary bg-surface-elevated' : 'text-muted hover:text-foreground'}`
+      }
+    >
+      {t(`navigation.${key}`)}
+    </NavLink>
+  ))
+  const profileShortcuts = user
+    ? [
+        ['/profile', ar ? 'نظرة عامة' : 'Overview'],
+        ['/profile?tab=favorites', ar ? 'المفضلة' : 'Favorites'],
+        ['/profile?tab=activity', ar ? 'النشاط' : 'Activity'],
+        ['/profile?tab=preferences', ar ? 'التفضيلات' : 'Preferences'],
+        ...(user.username
+          ? [
+              [
+                `/u/${encodeURIComponent(user.username)}`,
+                ar ? 'الملف العام' : 'Public profile',
+              ],
+            ]
+          : []),
+      ]
+    : []
+  const handleSignOut = async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    setSignOutError('')
+    try {
+      await signOut()
+      setOpen(false)
+    } catch (err) {
+      setSignOutError(err.message)
+    } finally {
+      setSigningOut(false)
+    }
+  }
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/90 backdrop-blur-xl shadow-2xl shadow-[inset_0_-1px_0_rgba(215,168,71,0.15),0_12px_30px_rgba(0,0,0,0.85)]">
-      <div className=" flex min-h-[72px]  items-center justify-between px-4 sm:px-6 lg:px-8 ">
-        {/* Left Side: Brand Logo & Navigation */}
-        <div className="flex items-center  gap-8">
-          <Link
-            to="/"
-            onClick={() => {
-              if (window.location.pathname === '/') {
-                window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-              }
-            }}
-            className="inline-flex items-center gap-3 group"
-            aria-label="Scout"
-          >
-            <BrandLogo size="default " />
-            <div className="flex flex-col justify-center">
-              <span className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight">
-                {t('app.name')}
-              </span>
-              <span className="text-[10px] sm:text-[11px] text-muted font-medium leading-tight">
-                {t('app.tagline')}
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <nav
-            className="hidden md:flex md:items-center  gap-1.5"
-            aria-label={t('navigation.mainLabel')}
-          >
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                className={getNavLinkClass}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* Right Section: Settings Dropdown & Mobile Hamburger */}
-        <div className="flex items-center gap-3">
-          {/* Desktop & Mobile Settings Popover */}
+    <header className="relative z-50 border-b border-border bg-surface text-foreground">
+      <div className="flex min-h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Link to="/" aria-label="Scout" className="flex items-center gap-2">
+          <BrandLogo size="default" />
+          <span className="flex flex-col">
+            <span className="text-xl sm:text-3xl font-extrabold">
+              {t('app.name')}
+            </span>
+            <span className="hidden sm:block text-[10px] text-muted">
+              {t('app.tagline')}
+            </span>
+          </span>
+        </Link>
+        <nav
+          className="hidden md:flex gap-1"
+          aria-label={t('navigation.mainLabel')}
+        >
+          {navigation}
+        </nav>
+        <div className="flex items-center gap-2">
           <div className="hidden md:block">
             <SettingsDropdown />
           </div>
-
-          {/* Mobile Hamburger Button */}
+          <AccountButton />
           <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="flex md:hidden items-center justify-center w-10 h-10 rounded-xl bg-surface border border-border text-foreground hover:bg-surface-elevated cursor-pointer transition-colors"
-            aria-expanded={isOpen}
+            className="profile-icon profile-mobile-toggle"
+            aria-label={open ? 'Close menu / إغلاق' : 'Open menu / القائمة'}
+            aria-expanded={open}
             aria-controls="mobile-nav-menu"
-            aria-label={isOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen(!open)}
           >
-            {isOpen ? (
-              <span className="text-xl leading-none">✕</span>
-            ) : (
-              <span className="text-xl leading-none">☰</span>
-            )}
+            {open ? '✕' : '☰'}
           </button>
         </div>
       </div>
-
-      {/* Mobile Drawer Menu */}
-      {isOpen && (
-        <div
+      {open && (
+        <nav
           id="mobile-nav-menu"
-          className="md:hidden border-t border-border bg-surface/98 px-4 py-5 shadow-2xl transition-all duration-200"
+          className="flex flex-col p-4 border-t border-border md:hidden"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false)
+          }}
         >
-          <nav className="flex flex-col space-y-1.5">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                className={getMobileNavLinkClass}
-                onClick={() => setIsOpen(false)}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* Mobile Settings Controls */}
-          <div className="mt-5 pt-4 border-t border-border space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted px-1">
-              {t('settings.title', 'Preferences')}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {/* Theme Toggle */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-surface-muted/60 border border-border text-sm font-medium text-foreground hover:bg-surface-elevated transition-colors"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <FaSun className="text-primary text-sm" />
-                    <span>{t('settings.themeLight', 'Light')}</span>
-                  </>
-                ) : (
-                  <>
-                    <FaMoon className="text-primary text-sm" />
-                    <span>{t('settings.themeDark', 'Dark')}</span>
-                  </>
-                )}
-              </button>
-
-              {/* Language Switch */}
-              <button
-                type="button"
-                onClick={() => i18n.changeLanguage(isArabic ? 'en' : 'ar')}
-                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-surface-muted/60 border border-border text-sm font-medium text-foreground hover:bg-surface-elevated transition-colors"
-              >
-                <FaGlobe className="text-primary text-sm" />
-                <span>{isArabic ? 'English' : 'العربية'}</span>
-              </button>
-            </div>
+          {navigation}
+          <div className="mt-3 border-t border-border pt-3">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+              {t('settings.title', ar ? 'التفضيلات' : 'Preferences')}
+            </p>
+            <PreferencesControls className="px-3" />
           </div>
-        </div>
+          {user && (
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">
+                {ar ? 'اختصارات الملف' : 'Profile shortcuts'}
+              </p>
+              <div className="flex flex-col">
+                {profileShortcuts.map(([to, label]) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    onClick={() => setOpen(false)}
+                    className="rounded-xl px-3 py-3 text-sm font-medium text-muted hover:text-foreground"
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+              {signOutError && (
+                <p role="alert" className="px-3 py-2 text-xs text-accent">
+                  {signOutError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-3 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60"
+              >
+                <FaSignOutAlt />
+                <span>
+                  {signingOut
+                    ? ar
+                      ? 'جارٍ تسجيل الخروج…'
+                      : 'Signing out…'
+                    : t('account.signOut')}
+                </span>
+              </button>
+            </div>
+          )}
+        </nav>
       )}
     </header>
   )
 }
-
-export default Navbar

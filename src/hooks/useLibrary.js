@@ -1,38 +1,35 @@
+import { mediaKey, getMediaType } from '../utils/mediaIdentity.js'
 import { useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useCollections } from './useCollections'
+import { scoutRequest } from '../services/scoutApi'
+import { useMutation, useQueryClient, useQueries } from '@tanstack/react-query'
 import useStore from '../store/useStore'
 import { mediaKeys } from './useMovies'
 import { fetchMediaDetails } from '../services/tmdb/movieApi'
 import { useCurrentLanguage } from '../utils/constants'
 
 export function useLibrary(media) {
+  const key = mediaKey(media)
+  const { user, favorites, watchlist, ratings, isPending, error } = useCollections()
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ path, body, method }) => scoutRequest(path, { body, method }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['account', user?._id] }),
+  })
+  const isFavorite = Boolean(favorites[key])
+  const isWatchlisted = Boolean(watchlist[key])
+  const rating = ratings[key]?.score || 0
   const id = media?.id
-
-  // Atomic selectors: component only re-renders when this specific item's status changes
-  const isFavorite = useStore((state) => Boolean(state.favorites[id]))
-  const isWatchlisted = useStore((state) => Boolean(state.watchlist[id]))
-  const rating = useStore((state) => state.ratings?.[id]?.score ?? 0)
-  const commentData = useStore((state) => state.comments?.[id] ?? null)
-  const comment = commentData?.comment ?? null
-  const toggleFavorite = useStore((state) => state.toggleFavorite)
-  const toggleWatchlist = useStore((state) => state.toggleWatchlist)
-  const setRating = useStore((state) => state.setRating)
-  const removeRating = useStore((state) => state.removeRating)
-  const setComments = useStore((state) => state.setComments)
-  const removeComment = useStore((state) => state.removeComment)
-
+  const mediaType = getMediaType(media)
+  const snapshot = { mediaType, title: media?.title || media?.name || '', poster_path: media?.poster_path, release_date: media?.release_date || media?.first_air_date, genre_ids: media?.genre_ids || media?.genres?.map((genre) => genre.id), vote_average: media?.vote_average }
+  const write = (path, method, body = snapshot) => mutation.mutate({ path, method, body })
   return {
-    isFavorite,
-    isWatchlisted,
-    rating,
-    comment,
-    commentData,
-    toggleFavorite: () => toggleFavorite(media),
-    toggleWatchlist: () => toggleWatchlist(media),
-    setRating: (score) => setRating(media, score),
-    removeRating: () => removeRating(id),
-    setComments: (commentText, score) => setComments(media, commentText, score),
-    removeComment: () => removeComment(id),
+    isFavorite, isWatchlisted, rating, busy: isPending || mutation.isPending,
+    error: error || mutation.error,
+    toggleFavorite: () => { if (isPending || !id) return; if (!user) useStore.getState().toggleFavorite(media); else write(`/library/favorites/${id}`, isFavorite ? 'DELETE' : 'POST') },
+    toggleWatchlist: () => { if (isPending || !id) return; if (!user) useStore.getState().toggleWatchlist(media); else write(`/library/watchlist/${id}`, isWatchlisted ? 'DELETE' : 'POST') },
+    setRating: (score) => { if (!user) return; return mutation.mutateAsync({ path: `/ratings/${id}`, method: 'POST', body: { ...snapshot, score } }) },
+    removeRating: () => { if (!user) return; return mutation.mutateAsync({ path: `/ratings/${id}`, method: 'DELETE', body: { mediaType } }) },
   }
 }
 
@@ -46,17 +43,8 @@ export function useHydratedLibrary(items = []) {
 
   const queries = useQueries({
     queries: (items || []).map((item) => ({
-      queryKey: mediaKeys.detail(
-        item.media_type || (item.title ? 'movie' : 'tv'),
-        item.id,
-        language
-      ),
-      queryFn: () =>
-        fetchMediaDetails(
-          item.media_type || (item.title ? 'movie' : 'tv'),
-          item.id,
-          language
-        ),
+      queryKey: mediaKeys.detail(getMediaType(item), item.id, language),
+      queryFn: () => fetchMediaDetails(getMediaType(item), item.id, language),
       staleTime: 5 * 60 * 1000,
       gcTime: 30 * 60 * 1000,
       enabled: Boolean(item?.id),

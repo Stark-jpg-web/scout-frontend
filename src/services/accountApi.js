@@ -1,0 +1,27 @@
+const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(
+  /\/$/,
+  ''
+)
+
+export async function accountRequest(
+  path,
+  { method = 'POST', body, signal } = {}
+) {
+  const response = await fetch(`${baseURL}/users${path}`, {
+    method,
+    credentials: 'include',
+    signal,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  const data =
+    response.status === 204 ? null : await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(
+      data?.message || 'The account service could not complete this request.'
+    )
+    error.status = response.status
+    throw error
+  }
+  return data
+}

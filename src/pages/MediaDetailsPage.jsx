@@ -27,6 +27,8 @@ import RatingBadge from '../components/ui/RatingBadge.jsx'
 import FavoriteBadge from '../components/ui/FavoriteBadge.jsx'
 import Watchlist from '../components/ui/Watchlist.jsx'
 import VideoModal from '../components/ui/VideoModal.jsx'
+import ShareButton from '../components/ui/ShareButton'
+import WatchProviders from '../components/media/WatchProviders'
 import CommentsSection from '../components/library/CommentsSection.jsx'
 import CastCrewRow from '../components/media/CastCrewRow.jsx'
 import MediaCarousel from '../components/media/MediaCarousel.jsx'
@@ -57,7 +59,6 @@ function MediaDetailsPage() {
     media?.original_title ||
     media?.original_name ||
     ''
-  console.log('API data:', media)
 
   // Scroll to top whenever media ID changes
   useEffect(() => {
@@ -295,9 +296,10 @@ function MediaDetailsPage() {
             </div>
           </div>
 
+          <ShareButton media={{ ...media, media_type: mediaType }} />
           {/* Interactive User Star Rating & Comments Section */}
           <div className="pt-2 max-w-xl">
-            <CommentsSection media={media} />
+            <CommentsSection key={`${mediaType}:${id}`} media={{ ...media, media_type: mediaType }} />
           </div>
           {/* Overview Synopsis */}
           <div className="space-y-2 pt-2">
@@ -416,7 +418,10 @@ function MediaDetailsPage() {
         />
       )}
 
-      {/* 6. Production Companies & Networks */}
+      {/* 6. Where to Watch (TMDB / JustWatch) */}
+      <WatchProviders media={{ ...media, media_type: mediaType }} />
+
+      {/* 7. Production Companies & Networks */}
       {(media.production_companies?.length > 0 ||
         media.networks?.length > 0) && (
         <ProductionCompaniesSection

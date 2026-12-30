@@ -1,3 +1,4 @@
+import { mediaKey, getMediaType } from '../utils/mediaIdentity.js'
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 
@@ -7,6 +8,7 @@ export const useStore = create(
       (set) => ({
         // UI / App State
         theme: 'dark',
+        accountPreferencesActive: false,
 
         toggleTheme: () =>
           set(
@@ -35,17 +37,18 @@ export const useStore = create(
         setSelectedFilter: (filter) =>
           set({ selectedFilter: filter }, false, 'setSelectedFilter'),
 
-        // Favorites Normalized Dictionary: { [id]: mediaSnapshot }
+        // Favorites Normalized Dictionary: { [key]: mediaSnapshot }
         favorites: {},
         toggleFavorite: (media) =>
           set(
             (state) => {
               if (!media?.id) return state
+              const key = mediaKey(media)
               const next = { ...state.favorites }
-              if (next[media.id]) {
-                delete next[media.id]
+              if (next[key]) {
+                delete next[key]
               } else {
-                next[media.id] = {
+                next[key] = {
                   id: media.id,
                   title:
                     media.title ||
@@ -57,8 +60,7 @@ export const useStore = create(
                   vote_average: media.vote_average ?? null,
                   release_date:
                     media.release_date || media.first_air_date || '',
-                  media_type:
-                    media.media_type || (media.title ? 'movie' : 'tv'),
+                  media_type: getMediaType(media),
                   addedAt: Date.now(),
                   genre_ids: media.genre_ids || [],
                 }
@@ -69,17 +71,18 @@ export const useStore = create(
             'toggleFavorite'
           ),
 
-        // Watchlist Normalized Dictionary: { [id]: mediaSnapshot }
+        // Watchlist Normalized Dictionary: { [key]: mediaSnapshot }
         watchlist: {},
         toggleWatchlist: (media) =>
           set(
             (state) => {
               if (!media?.id) return state
+              const key = mediaKey(media)
               const next = { ...state.watchlist }
-              if (next[media.id]) {
-                delete next[media.id]
+              if (next[key]) {
+                delete next[key]
               } else {
-                next[media.id] = {
+                next[key] = {
                   id: media.id,
                   title:
                     media.title ||
@@ -91,8 +94,7 @@ export const useStore = create(
                   vote_average: media.vote_average ?? null,
                   release_date:
                     media.release_date || media.first_air_date || '',
-                  media_type:
-                    media.media_type || (media.title ? 'movie' : 'tv'),
+                  media_type: getMediaType(media),
                   addedAt: Date.now(),
                   genre_ids:
                     media.genre_ids || media.genres?.map((g) => g.id) || [],
@@ -110,12 +112,13 @@ export const useStore = create(
               if (!media?.id) {
                 return state
               }
+              const key = mediaKey(media)
               const trimmedComment =
                 typeof comment === 'string' ? comment.trim() : ''
               const currentScore =
                 typeof score === 'number' && score > 0
                   ? score
-                  : (state.ratings?.[media.id]?.score ?? 0)
+                  : (state.ratings?.[key]?.score ?? 0)
               const normalizedScore =
                 currentScore > 0
                   ? Math.max(1, Math.min(10, Math.round(currentScore)))
@@ -127,7 +130,7 @@ export const useStore = create(
               }
 
               const next = { ...state.comments }
-              next[media.id] = {
+              next[key] = {
                 id: media.id,
                 comment: trimmedComment,
                 score: normalizedScore,
@@ -140,7 +143,7 @@ export const useStore = create(
                 poster_path: media.poster_path || '',
                 vote_average: media.vote_average ?? null,
                 release_date: media.release_date || media.first_air_date || '',
-                media_type: media.media_type || (media.title ? 'movie' : 'tv'),
+                media_type: getMediaType(media),
                 genre_ids:
                   media.genre_ids || media.genres?.map((g) => g.id) || [],
                 commentedAt: Date.now(),
@@ -152,15 +155,15 @@ export const useStore = create(
               if (normalizedScore > 0) {
                 nextRatings = {
                   ...state.ratings,
-                  [media.id]: {
+                  [key]: {
                     id: media.id,
                     score: normalizedScore,
-                    title: next[media.id].title,
-                    poster_path: next[media.id].poster_path,
-                    vote_average: next[media.id].vote_average,
-                    release_date: next[media.id].release_date,
-                    media_type: next[media.id].media_type,
-                    genre_ids: next[media.id].genre_ids,
+                    title: next[key].title,
+                    poster_path: next[key].poster_path,
+                    vote_average: next[key].vote_average,
+                    release_date: next[key].release_date,
+                    media_type: next[key].media_type,
+                    genre_ids: next[key].genre_ids,
                     ratedAt: Date.now(),
                     isRated: true,
                   },
@@ -173,29 +176,31 @@ export const useStore = create(
             'setComments'
           )
         },
-        removeComment: (id) =>
+        removeComment: (media) =>
           set(
             (state) => {
-              if (!id || !state.comments[id]) return state
+              const key = mediaKey(media)
+              if (!key || !state.comments[key]) return state
               const next = { ...state.comments }
-              delete next[id]
+              delete next[key]
               return { comments: next }
             },
             false,
             'removeComment'
           ),
-        // Ratings Normalized Dictionary: { [id]: { score, ratedAt, ...mediaSnapshot } }
+        // Ratings Normalized Dictionary: { [key]: { score, ratedAt, ...mediaSnapshot } }
         ratings: {},
         setRating: (media, score) => {
           set(
             (state) => {
               if (!media?.id || typeof score !== 'number') return state
+              const key = mediaKey(media)
               const normalizedScore = Math.max(
                 1,
                 Math.min(10, Math.round(score))
               )
               const next = { ...state.ratings }
-              next[media.id] = {
+              next[key] = {
                 id: media.id,
                 score: normalizedScore,
                 title:
@@ -207,18 +212,18 @@ export const useStore = create(
                 poster_path: media.poster_path || '',
                 vote_average: media.vote_average ?? null,
                 release_date: media.release_date || media.first_air_date || '',
-                media_type: media.media_type || (media.title ? 'movie' : 'tv'),
+                media_type: getMediaType(media),
                 genre_ids:
                   media.genre_ids || media.genres?.map((g) => g.id) || [],
                 ratedAt: Date.now(),
                 isRated: true,
               }
               let nextComments = state.comments
-              if (state.comments[media.id]) {
+              if (state.comments[key]) {
                 nextComments = {
                   ...state.comments,
-                  [media.id]: {
-                    ...state.comments[media.id],
+                  [key]: {
+                    ...state.comments[key],
                     score: normalizedScore,
                   },
                 }
@@ -229,12 +234,13 @@ export const useStore = create(
             'setRating'
           )
         },
-        removeRating: (id) =>
+        removeRating: (media) =>
           set(
             (state) => {
-              if (!id || !state.ratings[id]) return state
+              const key = mediaKey(media)
+              if (!key || !state.ratings[key]) return state
               const next = { ...state.ratings }
-              delete next[id]
+              delete next[key]
               return { ratings: next }
             },
             false,
@@ -262,8 +268,26 @@ export const useStore = create(
       }),
       {
         name: 'frame-finder-storage', // name in localStorage
+        version: 1,
+        migrate: (state, version) => {
+          if (version !== 0) return state
+          const migrated = { ...state }
+          for (const field of [
+            'favorites',
+            'watchlist',
+            'ratings',
+            'comments',
+          ]) {
+            migrated[field] = {}
+            for (const item of Object.values(state[field] || {})) {
+              const key = mediaKey(item)
+              if (key) migrated[field][key] = item
+            }
+          }
+          return migrated
+        },
         partialize: (state) => ({
-          theme: state.theme,
+          ...(state.accountPreferencesActive ? {} : { theme: state.theme }),
           selectedFilter: state.selectedFilter,
           favorites: state.favorites,
           watchlist: state.watchlist,

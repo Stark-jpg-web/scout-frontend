@@ -9,6 +9,7 @@ import {
 } from '../hooks/useMovies.js'
 import { CURATED_GENRES, openMediaDetail } from '../utils/constants.js'
 import useStore from '../store/useStore.js'
+import PreferredGenres from '../components/media/PreferredGenres'
 import MediaCarousel from '../components/media/MediaCarousel.jsx'
 import TrendingSpotlight from '../components/media/TrendingSpotlight.jsx'
 import MediaTypeSwitcher from '../components/ui/MediaTypeSwitcher.jsx'
@@ -109,6 +110,7 @@ function HomePage() {
         onCardClick={handleOpenMediaDetail}
       />
 
+      <PreferredGenres onCardClick={handleOpenMediaDetail} />
       {/* 4 Primary Discovery Carousels */}
       <MediaCarousel
         title={t('media.trending') + ' ' + t('general.now')}

@@ -1,10 +1,12 @@
+import AccountNotice from '../components/account/AccountNotice'
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImLibrary } from 'react-icons/im'
 import MediaGrid from '../components/media/MediaGrid.jsx'
 import EmptyState from '../components/library/EmptyState.jsx'
 import CollectionFilterToolbar from '../components/library/CollectionFilterToolbar.jsx'
-import useStore from '../store/useStore.js'
+import { useCollections } from '../hooks/useCollections'
+import LibraryImport from '../components/library/LibraryImport'
 import { CURATED_GENRES } from '../utils/constants.js'
 import { CiCircleList } from 'react-icons/ci'
 import { useHydratedLibrary } from '../hooks/useLibrary.js'
@@ -17,7 +19,7 @@ function WatchlistPage() {
   const [sortBy, setSortBy] = useState('date_desc')
   const [sortByGenre, setSortByGenre] = useState('all')
 
-  const watchlist = useStore((state) => state.watchlist)
+  const { watchlist, isPending, error, refetch } = useCollections()
   const allWatchlistItems = useMemo(() => Object.values(watchlist || {}), [watchlist])
   const hydratedWatchlist = useHydratedLibrary(allWatchlistItems)
 
@@ -78,6 +80,11 @@ function WatchlistPage() {
           <CiCircleList className="text-3xl text-primary" />
         </h2>
       </div>
+
+      <AccountNotice />
+      <LibraryImport />
+      {isPending && <p role="status">{t('general.loading', 'Loading…')}</p>}
+      {error && <button className="profile-button" onClick={() => refetch()}>{t('account.retry', 'Retry')}</button>}
 
       <CollectionFilterToolbar
         mediaType={mediaType}

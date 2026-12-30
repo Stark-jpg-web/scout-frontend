@@ -1,3 +1,4 @@
+import { getMediaType } from '../../utils/mediaIdentity.js'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FaHeart, FaInfoCircle } from 'react-icons/fa'
@@ -27,7 +28,7 @@ function HeroBanner({ media, isLoading = false }) {
     media.original_name ||
     t('media.untitled')
   const date = formatDate(media)
-  const mediaType = media.title ? 'movie' : 'tv'
+  const mediaType = getMediaType(media)
   const detailUrl = `/${mediaType}/${media.id}`
 
   return (

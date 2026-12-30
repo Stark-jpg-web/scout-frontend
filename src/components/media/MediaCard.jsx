@@ -1,3 +1,4 @@
+import { getMediaType } from '../../utils/mediaIdentity.js'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,7 @@ import {
 } from '../../utils/constants.js'
 import RatingBadge from '../ui/RatingBadge.jsx'
 import FavoriteBadge from '../ui/FavoriteBadge.jsx'
+import ShareButton from '../ui/ShareButton'
 import Watchlist from '../ui/Watchlist.jsx'
 
 function MediaCard({ media, onClick, badgeVariant = 'trending' }) {
@@ -25,7 +27,7 @@ function MediaCard({ media, onClick, badgeVariant = 'trending' }) {
     t('media.untitled')
   const releaseYear = formatDate(media)
   const badgeConfig = badgeVariant ? BADGE_CONFIGS[badgeVariant] : null
-  const mediaType = media.title !== undefined ? 'movie' : 'tv'
+  const mediaType = getMediaType(media)
 
   const handleClick = (e) => {
     if (onClick) {
@@ -71,6 +73,7 @@ function MediaCard({ media, onClick, badgeVariant = 'trending' }) {
         {/* Quick Actions: Favorite & Watchlist */}
         <div className="absolute flex flex-col gap-1.5 top-2 start-2 z-10 drop-shadow-md md:flex-row">
           <Watchlist media={media} />
+            <ShareButton media={{ ...media, media_type: mediaType }} compact />
           <FavoriteBadge media={media} />
         </div>
       </div>

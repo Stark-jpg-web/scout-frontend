@@ -13,10 +13,10 @@
 [![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 
 <p align="center">
-  <b>Built from scratch with React 19, zero-CLS design tokens, automated scrolling intelligence, and bi-directional localization.</b>
+  <b>Discover movies and TV shows in English and Arabic and keep a personal journal.</b>
 </p>
 
-[Live Demo](#) • [Explore Features](#-feature-showcase) • [State Architecture](#-the-4-pillars-of-state-management) • [Design System](#-cinematic-design-system-tokens) • [Testing Recipes](#-testing-suite) • [Backend Repo](https://github.com/Stark-jpg-web/scout-backend)
+[Local setup](#local-development) | [Backend](https://github.com/Stark-jpg-web/scout-backend)
 
 ---
 
@@ -24,20 +24,18 @@
 
 ## 🌟 Feature Showcase
 
-### 🎬 1. Automated Scrolling Hero Spotlight (`TrendingSpotlight.jsx`)
+### 🎬 1. Trending Spotlight (`TrendingSpotlight.jsx`)
 * **Dual-Engine Viewport Intelligence**: Uses `IntersectionObserver` paired with a custom `SmoothScrollbar` listener to monitor screen visibility.
-* **Auto-Scroll to Area**: Whenever a new movie/show is selected or auto-advances, the viewport smoothly scrolls to frame the spotlight area into full view.
 * **Scroll-Past Autoplay Pausing**: When the user scrolls down to browse lower carousels, the autoplay timer **pauses automatically** to prevent disruptive shifts or skipped titles, and resumes the instant the spotlight returns to view.
 * **Interactive Quick-Jump Rail**: Horizontal thumbnail rail with smooth centering on the active title.
 
 ### 🎠 2. High-Performance Horizontal Carousels (`MediaCarousel.jsx`)
 * **4 Primary Categories**: Dedicated snap-scrolling carousels for **Trending Now**, **Popular**, **Top Rated (All-Time)**, and **New Releases**.
 * **Curated Genre Feeds**: Action, Sci-Fi, Drama, Animation, and Comedy.
-* **Zero-CLS Layout Guarantees**: Fixed `aspect-[2/3]` portrait poster cards with animated pulse skeleton placeholders eliminate Cumulative Layout Shift.
-* **DOM Containment**: Styled with `content-visibility: auto` to drastically reduce GPU memory consumption on long lists.
+* Portrait cards and skeletons share a `2:3` aspect ratio.
 
 ### 🔍 3. Debounced Search & URL Synchronization
-* Custom 300ms `useDebounce` hook prevents request spamming while typing.
+* Custom 400ms `useDebounce` hook prevents request spamming while typing.
 * Automatic two-way binding between search input and URL query parameters (`/search?q=oppenheimer`).
 * Dedicated category explore views with responsive vertical grids (`/discover/:category`).
 
@@ -46,19 +44,11 @@
 * Arabic typography styled using Google’s Cairo font family.
 * 100% compliant with Tailwind CSS **logical properties** (`ms-*`, `me-*`, `start-*`, `end-*`, `text-start`) guaranteeing zero flipped layout bugs.
 
-### 💾 5. Dual-Phase Persistence & Film Journal
-* **Optimistic Local Storage (Phase 1)**: Instant 0ms toggling for Favorites ❤️, Watchlist 🔖, and 1–10 Star Ratings stored via Zustand (`persist`).
-* **MERN Cloud Integration (Phase 2)**: Designed to seamlessly sync offline guest data to MongoDB Atlas via `POST /api/v1/library/sync`.
+### 5. Personal library
 
-### 🤖 6. Reusable AI Chatbot Assistant & RAG Engine (`ChatBot.jsx`)
-* **Retrieval-Augmented Generation (RAG)**: Dynamically grounds AI recommendations in the user's real personal film library (Favorites, Watchlist, 1–10 star ratings, and personal reviews) without hallucinations.
-* **Provider-Agnostic Adapter Pattern**: Pluggable architecture ready for Google AI Studio (Gemini), OpenAI, or Express Backend Proxy without changing the UI.
-* **Active Viewport Grounding**: Contextually understands the movie or show currently displayed on the user's screen.
-* **Cinematic Streaming & Smooth UX**: Auto-resizing multi-line textarea, smart bottom auto-scroll locks, and animated golden typing indicator.
-* **Bi-Directional Context Intelligence (`dir="auto"`)**: Seamlessly handles Arabic and English prompt/response mixes with zero broken typography or reversed punctuation.
-* **Defense-in-Depth Security & Indirect Injection Guard**: XML enclosure (`<retrieved_context>`) with strict untrusted data isolation to prevent malicious user comments from subverting AI instructions. Zero `dangerouslySetInnerHTML`.
+Favorites, watchlist, ratings and comments persist in `frame-finder-storage` in the current browser. The store migrates older numeric keys to `movie:42` or `tv:42` using the saved media type. The entry keeps its numeric `id`. Data overwritten before migration cannot be recovered.
 
----
+The backend supports guest import. Sign-in and password recovery are connected. Automatic import is pending. AI chat is a proposal.
 
 ## 🎨 Cinematic Design System Tokens
 
@@ -82,89 +72,31 @@ Scout uses a warm, theater-inspired color palette configured directly in `src/in
 | State Category | Mechanism | Examples in Scout | Why It Belongs Here |
 | :--- | :--- | :--- | :--- |
 | **1. Server State** | `TanStack React Query v5` | Trending, top rated, genre lists, search results | Remote data requiring automated caching, 5m stale-times, deduplication, and retries. |
-| **2. Persistent State** | `Zustand v5` (`persist`) | Favorites, Watchlist, 1–10 Ratings, Theme | Fast client-side optimistic UI with zero prop drilling; syncs to MongoDB in Phase 2. |
+| **2. Persistent State** | `Zustand v5` (`persist`) | Favorites, Watchlist, 1–10 Ratings, Theme | Persists guest collections and preferences across reloads. |
 | **3. URL State** | `React Router DOM v7` | `?q=dune`, `/movie/:id`, `/discover/:category` | Single source of truth for sharable, bookmarkable browser history states. |
 | **4. Local UI State** | React `useState`, `useRef` | Drawer open/close, hover star preview, touch drag | Ephemeral component-only state that unmounts with the component. |
 
 ---
 
-## 📁 Directory Architecture
+## Code map
 
-```text
-scout-frontend/
-├── public/                       # Static public assets & favicon
-├── src/
-│   ├── app/                      # App router, AppLayout shell, QueryClient setup
-│   │   ├── App.jsx
-│   │   ├── AppLayout.jsx
-│   │   └── queryClient.js
-│   ├── components/
-│   │   ├── chat/                 # Reusable AI Chatbot Component Suite
-│   │   │   ├── ChatBot.jsx       # Floating widget trigger & responsive container
-│   │   │   ├── ChatMessageList.jsx # Scrollable conversation list & welcome screen
-│   │   │   ├── ChatMessageItem.jsx # Message bubble (dir="auto", copy action, roles)
-│   │   │   ├── ChatInput.jsx     # Auto-resizing textarea & send triggers
-│   │   │   └── TypingIndicator.jsx # Animated pulse loading state
-│   │   ├── layout/               # Navbar, Footer
-│   │   ├── media/                # TrendingSpotlight, MediaCard, MediaCarousel, MediaGrid
-│   │   └── ui/                   # RatingBadge, Watchlist, FavoriteBadge, SmoothScrollContainer
-│   ├── hooks/                    # useMovies, useLibrary, useDebounce, useChat
-│   ├── locales/                  # en/common.json & ar/common.json
-│   ├── pages/                    # HomePage, SearchPage, MediaDetailsPage, FavoritesPage
-│   ├── services/                 # tmdb/movieApi.js, ai/chatService.js, ai/rag/ (retriever & augmenter)
-│   ├── store/                    # useStore.js (Zustand state slices)
-│   ├── utils/                    # constants.js, helpers.js (formatters, image CDN URLs)
-│   ├── i18n.js                   # i18next configuration & language detector
-│   ├── index.css                 # Tailwind v4 theme tokens & CSS variables
-│   └── main.jsx                  # Entry point
-├── vercel.json                   # SPA rewrite rules for production deployment
-└── vite.config.js                # Vite build configuration & plugins
-```
+- `src/services/tmdb/movieApi.js` fetches TMDB data. `src/hooks/useMovies.js` defines queries and cache keys.
+- `src/store/useStore.js` manages local settings and collections. `src/hooks/useLibrary.js` reads entries and loads localized details.
+- `src/pages/` composes screens from `src/components/`. Add new strings to both `src/locales/en/common.json` and `src/locales/ar/common.json`.
 
----
+## Accounts
 
-## 🚀 Installation & Local Development
+Open /login to sign in or start the shared email-first signup flow. /signup uses the same entry. Password recovery is available at /forgot-password and emailed reset links open /reset-password/:token. Guest collections stay local in both signed-in and guest states.
 
-### 1. Prerequisites
-* **Node.js**: `v18.0.0` or higher
-* **TMDB API Key**: Free API key from [The Movie Database](https://www.themoviedb.org/)
+The Vite dev server forwards /api to http://localhost:8000. Start the backend separately. See [account configuration, tests and social sign-in setup](../scout-backend/docs/ACCOUNTS_AND_SOCIAL_SIGNIN.md). Keep VITE_API_BASE_URL=/api/v1 for the development proxy. A production deployment needs a working same-origin API proxy or a same-site API host with credentials-enabled CORS.
 
-### 2. Setup
+## Local development
 
-```bash
-# Clone the repository
-git clone https://github.com/Stark-jpg-web/scout-frontend.git
-cd scout-frontend
+Use Node.js 24 and npm. From this repository run `npm ci`. Copy [.env.example](.env.example) to `.env` if you have no local configuration. Set `VITE_TMDB_ACCESS_TOKEN` to your TMDB read token and keep the defaults for `VITE_TMDB_BASE_URL` and `VITE_TMDB_IMAGE_BASE_URL`.
 
-# Install dependencies
-npm install
+Vite includes `VITE_*` values in browser code. Keep private credentials on the server.
 
-# Configure environment variables
-cp .env.example .env
-```
-
-### 3. Environment Variables (`.env`)
-
-```env
-# TMDB API Base URL
-VITE_TMDB_BASE_URL=https://api.themoviedb.org/3
-
-# TMDB v4 Bearer Read Access Token
-VITE_TMDB_ACCESS_TOKEN=your_v4_bearer_access_token_here
-
-# TMDB Image CDN Base URL
-VITE_TMDB_IMAGE_BASE=https://image.tmdb.org/t/p
-
-# AI Chatbot Configuration
-# Provider: 'gemini' (direct Google AI Studio), 'backend' (Express proxy), or 'mock' (offline dev)
-VITE_AI_PROVIDER=gemini
-# Direct Google Studio API key (used if VITE_AI_PROVIDER=gemini; optional when using backend proxy)
-VITE_GEMINI_API_KEY=your_google_ai_studio_api_key_here
-# Backend AI Proxy URL (used if VITE_AI_PROVIDER=backend)
-VITE_BACKEND_AI_URL=http://localhost:8000/api/v1/ai/chat
-```
-
-### 4. Running the App
+### Running the App
 
 ```bash
 # Start local development server with Hot Module Replacement (HMR)
@@ -186,7 +118,7 @@ npm run test
 # Run tests in interactive watch mode
 npm run test:watch
 
-# Validate Airbnb ESLint rules
+# Validate ESLint rules
 npm run lint
 
 # Auto-format codebase with Prettier
@@ -205,8 +137,8 @@ npm run preview
 
 This frontend is optimized for deployment on **Vercel** or **Netlify**:
 
-* Includes [`vercel.json`](file:///C:/Users/PC/Desktop/HTML/scout/scout-frontend/vercel.json) with single-page application (SPA) rewrite rules preventing `404` errors on deep routes (e.g. `/movie/:id`, `/discover/:category`).
-* Production assets are compressed with Gzip/Brotli, utilizing modern ES module chunk splitting.
+* Includes [`vercel.json`](vercel.json) with single-page application (SPA) rewrite rules preventing `404` errors on deep routes (e.g. `/movie/:id`, `/discover/:category`).
+* Configure your host to serve `dist/` and redirect deep links to `index.html`.
 
 ---
 
@@ -215,3 +147,7 @@ This frontend is optimized for deployment on **Vercel** or **Netlify**:
 * **License**: ISC License
 * **Author**: [Stark-jpg-web](https://github.com/Stark-jpg-web)
 * **Notice**: This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## User profiles
+
+The `/profile` page supports editable identity and date of birth, profile pictures, expiring emoji statuses, featured favorites, backdrops, genres and database preferences. See the [profile implementation and testing guide](../scout-backend/docs/PROFILE.md). Profile activity reads the database library. Browser collection syncing remains separate.

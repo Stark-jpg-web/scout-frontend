@@ -1,20 +1,20 @@
 import { memo } from 'react'
 import { BsBookmarkPlus, BsBookmarkPlusFill } from 'react-icons/bs'
 import { useTranslation } from 'react-i18next'
-import useStore from '../../store/useStore.js'
+import useLibrary from '../../hooks/useLibrary.js'
 
 function Watchlist({ media }) {
   const { t } = useTranslation()
-  const id = media?.id
-  const isWatchlisted = useStore((state) => Boolean(id && state.watchlist[id]))
-  const toggleWatchlist = useStore((state) => state.toggleWatchlist)
+  const { isWatchlisted, toggleWatchlist, busy, error } = useLibrary(media)
 
   return (
     <button
       type="button"
+      disabled={busy}
+      title={error?.message}
       onClick={(e) => {
         e.stopPropagation()
-        if (media) toggleWatchlist(media)
+        if (media) toggleWatchlist()
       }}
       aria-label={
         isWatchlisted

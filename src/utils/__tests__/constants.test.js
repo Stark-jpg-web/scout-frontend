@@ -122,6 +122,14 @@ describe('constants and formatting utilities', () => {
       expect(navigatedTo).toBe('/tv/303')
     })
 
+    it('opens TV snapshots and localized shows with an empty title as TV', () => {
+      const paths = []
+      const navigate = (path) => paths.push(path)
+      openMediaDetail(navigate, { id: 42, title: 'Saved show', media_type: 'tv' })
+      openMediaDetail(navigate, { id: 43, name: 'Show', title: '' })
+      expect(paths).toEqual(['/tv/42', '/tv/43'])
+    })
+
     it('supports (media, navigate) parameter order', () => {
       let navigatedTo = null
       const mockNavigate = (path) => {

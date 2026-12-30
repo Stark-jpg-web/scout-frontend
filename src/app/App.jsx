@@ -8,7 +8,13 @@ const SearchPage = lazy(() => import('../pages/SearchPage.jsx'))
 const FavoritesPage = lazy(() => import('../pages/FavoritesPage.jsx'))
 const WatchlistPage = lazy(() => import('../pages/WatchlistPage.jsx'))
 const CategoryPage = lazy(() => import('../pages/CategoryPage.jsx'))
+const FavoriteGenresPage = lazy(() => import('../pages/FavoriteGenresPage.jsx'))
 const MediaDetailsPage = lazy(() => import('../pages/MediaDetailsPage.jsx'))
+const PublicProfilePage = lazy(() => import('../pages/PublicProfilePage.jsx'))
+const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'))
+const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
+const PasswordPage = lazy(() => import('../pages/PasswordPage.jsx'))
+const PrivacyPage = lazy(() => import('../pages/PrivacyPage.jsx'))
 
 function PageFallback() {
   return (
@@ -25,6 +31,30 @@ function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/u/:username" element={<PublicProfilePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/login" element={<AccountPage key="login" />} />
+            <Route path="/signup" element={<AccountPage key="signup" />} />
+            <Route
+              path="/auth/continue"
+              element={<AccountPage key="continue" />}
+            />
+            <Route
+              path="/forgot-password"
+              element={<PasswordPage key="forgot" mode="forgot" />}
+            />
+            <Route
+              path="/reset-password/:token"
+              element={<PasswordPage key="reset" mode="reset" />}
+            />
+            <Route
+              path="/reset-password"
+              element={<PasswordPage key="missing" mode="reset" />}
+            />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<PrivacyPage terms />} />
+            <Route path="/discover/favorite-genres" element={<FavoriteGenresPage />} />
+            <Route path="/discover/genre/:id" element={<CategoryPage />} />
             <Route path="/discover/:category" element={<CategoryPage />} />
             <Route path="/discover/:id" element={<CategoryPage />} />
             <Route path="/:mediaType/:id" element={<MediaDetailsPage />} />

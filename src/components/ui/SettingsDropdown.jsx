@@ -1,15 +1,21 @@
 import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FaCog, FaSun, FaMoon, FaGlobe, FaCheck } from 'react-icons/fa'
+import { FaCog } from 'react-icons/fa'
 import useStore from '../../store/useStore'
+import { useSession } from '../../hooks/useSession'
+import PreferencesControls from './PreferencesControls'
 
 function SettingsDropdown() {
   const { t, i18n } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef(null)
+  const { data: user } = useSession()
 
-  const theme = useStore((state) => state.theme)
-  const toggleTheme = useStore((state) => state.toggleTheme)
+  const storedTheme = useStore((state) => state.theme)
+  const theme =
+    user && ['dark', 'light'].includes(user.preferences?.theme)
+      ? user.preferences.theme
+      : storedTheme
 
   const currentLang = i18n.resolvedLanguage || i18n.language || 'en'
   const isArabic = currentLang.startsWith('ar')
@@ -41,10 +47,6 @@ function SettingsDropdown() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen])
-
-  const handleLanguageChange = (lang) => {
-    i18n.changeLanguage(lang)
-  }
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -87,79 +89,7 @@ function SettingsDropdown() {
             </span>
           </div>
 
-          <div className="space-y-4">
-            {/* Theme Section */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted flex items-center gap-1.5">
-                {theme === 'dark' ? (
-                  <FaMoon className="text-primary text-xs" />
-                ) : (
-                  <FaSun className="text-primary text-xs" />
-                )}
-                <span>{t('settings.theme', 'Appearance')}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-surface-muted/60 border border-border/40">
-                <button
-                  type="button"
-                  onClick={() => theme !== 'dark' && toggleTheme()}
-                  className={`flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-                    theme === 'dark'
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  <FaMoon className="text-xs" />
-                  <span>{t('settings.themeDark', 'Dark')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => theme !== 'light' && toggleTheme()}
-                  className={`flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-                    theme === 'light'
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  <FaSun className="text-xs" />
-                  <span>{t('settings.themeLight', 'Light')}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Language Section */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted flex items-center gap-1.5">
-                <FaGlobe className="text-primary text-xs" />
-                <span>{t('settings.language', 'Language')}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-surface-muted/60 border border-border/40">
-                <button
-                  type="button"
-                  onClick={() => handleLanguageChange('en')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-                    !isArabic
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  {!isArabic && <FaCheck className="text-[10px]" />}
-                  <span>{t('settings.english', 'English')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleLanguageChange('ar')}
-                  className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-                    isArabic
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  {isArabic && <FaCheck className="text-[10px]" />}
-                  <span>{t('settings.arabic', 'العربية')}</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <PreferencesControls />
         </div>
       )}
     </div>

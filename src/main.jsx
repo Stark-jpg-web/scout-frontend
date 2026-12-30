@@ -7,6 +7,7 @@ import './index.css'
 import './i18n.js'
 import App from './app/App.jsx'
 import { SpeedInsights } from '@vercel/speed-insights/react'
+import { filterPerformanceEvent } from './utils/accountTelemetry'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -14,7 +15,7 @@ createRoot(document.getElementById('root')).render(
       <QueryClientProvider client={queryClient}>
         <App />
         {/* <ReactQueryDevtools initialIsOpen={false} /> */}
-        <SpeedInsights />
+        <SpeedInsights beforeSend={filterPerformanceEvent} />
       </QueryClientProvider>
     </BrowserRouter>
   </StrictMode>

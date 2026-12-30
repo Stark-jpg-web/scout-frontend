@@ -42,14 +42,14 @@ describe('UI Badges & Switchers', () => {
       render(<FavoriteBadge media={sampleMovie} />)
       const btn = screen.getByRole('button')
 
-      expect(useStore.getState().favorites[101]).toBeUndefined()
+      expect(useStore.getState().favorites['movie:101']).toBeUndefined()
 
       fireEvent.click(btn)
-      expect(useStore.getState().favorites[101]).toBeDefined()
-      expect(useStore.getState().favorites[101].title).toBe('Inception')
+      expect(useStore.getState().favorites['movie:101']).toBeDefined()
+      expect(useStore.getState().favorites['movie:101'].title).toBe('Inception')
 
       fireEvent.click(btn)
-      expect(useStore.getState().favorites[101]).toBeUndefined()
+      expect(useStore.getState().favorites['movie:101']).toBeUndefined()
     })
   })
 
@@ -60,14 +60,14 @@ describe('UI Badges & Switchers', () => {
       render(<Watchlist media={sampleShow} />)
       const btn = screen.getByRole('button')
 
-      expect(useStore.getState().watchlist[202]).toBeUndefined()
+      expect(useStore.getState().watchlist['tv:202']).toBeUndefined()
 
       fireEvent.click(btn)
-      expect(useStore.getState().watchlist[202]).toBeDefined()
-      expect(useStore.getState().watchlist[202].title).toBe('Breaking Bad')
+      expect(useStore.getState().watchlist['tv:202']).toBeDefined()
+      expect(useStore.getState().watchlist['tv:202'].title).toBe('Breaking Bad')
 
       fireEvent.click(btn)
-      expect(useStore.getState().watchlist[202]).toBeUndefined()
+      expect(useStore.getState().watchlist['tv:202']).toBeUndefined()
     })
   })
 
