@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AuthCard from '../components/account/AuthCard'
 import AccountField from '../components/account/AccountField'
@@ -13,7 +13,7 @@ export default function AccountPage() {
   const { t } = useTranslation()
   const location = useLocation()
   const { data: user, isError: sessionError } = useSession()
-  const { acceptSession, signOut } = useAccountActions()
+  const { acceptSession } = useAccountActions()
   const [token] = useState(() =>
     new URLSearchParams(location.hash.slice(1)).get('token')
   )
@@ -119,43 +119,11 @@ export default function AccountPage() {
     }
   }
 
-  if (user)
-    return (
-      <AuthCard
-        title={t('account.welcome', { name: user.firstName || user.name })}
-        description={t('account.signedInDesc')}
-      >
-        <Link className={`${primary} block text-center`} to="/">
-          {t('account.explore')}
-        </Link>
-        <p className="text-xs leading-6 text-muted">
-          {t('account.storageNotice')}
-        </p>
-        {error && (
-          <p role="alert" className="text-sm text-accent">
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-          disabled={busy}
-          className="min-h-11 w-full text-sm text-muted underline"
-          onClick={async () => {
-            setBusy(true)
-            try {
-              await signOut()
-              switchStage('email')
-            } catch {
-              setError(t('account.networkError'))
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          {t('account.signOut')}
-        </button>
-      </AuthCard>
-    )
+  const returnTo = new URLSearchParams(location.search).get('returnTo') || '/'
+  const safeReturn = /^\/(?!\/)[a-zA-Z0-9/_?=&%.-]*$/.test(returnTo) &&
+    !/^\/(login|signup|auth)(\/|\?|$)/.test(returnTo)
+      ? returnTo : '/'
+  if (user) return <Navigate to={safeReturn} replace />
 
   const title =
     stage === 'signup'
@@ -165,6 +133,7 @@ export default function AccountPage() {
     stage === 'signup'
       ? t(`account.step${step}Desc`)
       : t(`account.${stage}Desc`)
+
   return (
     <AuthCard title={title} description={description}>
       <div>

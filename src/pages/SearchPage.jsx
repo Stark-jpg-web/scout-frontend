@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useStore from '../store/useStore.js'
@@ -14,22 +13,21 @@ function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialQuery = searchParams.get('q') || ''
 
-  const [inputQuery, setInputQuery] = useState(initialQuery)
+  const inputQuery = initialQuery
+  const setInputQuery = (value) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set('q', value)
+      else next.delete('q')
+      return next
+    }, { replace: true })
+  }
   const debouncedQuery = useDebounce(inputQuery, 400)
 
   const mediaType = useStore((state) => state.mediaType)
 
-  // Sync debounced search with URL parameters
-  useEffect(() => {
-    if (debouncedQuery.trim()) {
-      setSearchParams({ q: debouncedQuery.trim() }, { replace: true })
-    } else {
-      setSearchParams({}, { replace: true })
-    }
-  }, [debouncedQuery, setSearchParams])
-
   // Execute TanStack Query search
-  const { data, isLoading, isFetching } = useSearchMedia(
+  const { data, isLoading, isFetching, isError, refetch } = useSearchMedia(
     debouncedQuery,
     mediaType
   )
@@ -110,7 +108,12 @@ function SearchPage() {
       {/* Results View */}
       {hasSearched ? (
         <div>
-          {isLoading || isFetching ? (
+          {isError ? (
+            <div role="alert" className="profile-stack">
+              <p>{t('general.feedUnavailable')}</p>
+              <button className="profile-button" onClick={() => refetch()}>{t('account.retry')}</button>
+            </div>
+          ) : isLoading || isFetching ? (
             <MediaGrid isLoading={true} skeletonCount={12} />
           ) : results.length > 0 ? (
             <MediaGrid items={results} badgeVariant="" />

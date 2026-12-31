@@ -9,13 +9,13 @@ export default function AccountNotice({ compact = false }) {
   return (
     <aside
       className={`rounded-xl border border-border bg-surface-elevated/50 ${compact ? 'p-3' : 'p-4'}`}
-      aria-label={t('account.storageTitle')}
+      aria-label={t('membership.title')}
     >
       <p className="text-sm font-semibold text-foreground">
-        {t('account.storageTitle')}
+        {t('membership.title')}
       </p>
       <p className="mt-1 text-xs leading-6 text-muted">
-        {t('account.storageNotice')}
+        {t('membership.library')}
       </p>
       {!user && (
         <Link

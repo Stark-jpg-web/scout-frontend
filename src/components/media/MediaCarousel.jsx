@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fa'
 import MediaCard from './MediaCard.jsx'
 import MediaCardSkeleton from './MediaCardSkeleton.jsx'
+import { mediaKey } from '../../utils/mediaIdentity.js'
 
 function MediaCarousel({
   title,
@@ -24,6 +25,8 @@ function MediaCarousel({
   const { t } = useTranslation()
   const scrollRef = useRef(null)
   const horizontalSentinelRef = useRef(null)
+  const [visibleCount, setVisibleCount] = useState(8)
+  const hasMoreLocal = items.length > visibleCount
   const isRTL = document.documentElement.dir === 'rtl'
 
   // Smooth scroll handler with bidirectional (LTR & RTL) support
@@ -40,7 +43,11 @@ function MediaCarousel({
           : -scrollDistance
     scrollRef.current.scrollBy({
       left: scrollDelta,
-      behavior: 'smooth',
+      behavior:
+        document.documentElement.dataset.reducedMotion === 'true' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
     })
   }
 
@@ -133,7 +140,7 @@ function MediaCarousel({
         className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-2 pt-1 px-1 scroll-smooth"
       >
         {isLoading && items.length === 0
-          ? Array.from({ length: 7 }).map((_, index) => (
+          ? Array.from({ length: 3 }).map((_, index) => (
               <div
                 key={index}
                 className="w-36 sm:w-44 md:w-52 shrink-0 snap-start"
@@ -141,11 +148,14 @@ function MediaCarousel({
                 <MediaCardSkeleton />
               </div>
             ))
-          : items.map((media) => (
-              <div key={media.id} className="snap-start">
+          : items.slice(0, visibleCount).map((media) => (
+              <div
+                key={mediaKey(media)}
+                className="w-36 sm:w-44 md:w-52 shrink-0 snap-start"
+              >
                 <MediaCard
                   media={media}
-                  onClick={() => onCardClick?.(media)}
+                  onClick={onCardClick}
                   badgeVariant={
                     typeof badgeVariant === 'function'
                       ? badgeVariant(media)
@@ -155,8 +165,18 @@ function MediaCarousel({
               </div>
             ))}
 
+        {hasMoreLocal && (
+          <button
+            type="button"
+            className="profile-button my-auto shrink-0 snap-start"
+            onClick={() => setVisibleCount((count) => count + 8)}
+          >
+            {t('general.loadMore')}
+          </button>
+        )}
+
         {/* Horizontal Sentinel & Loading Indicator */}
-        {hasNextPage && fetchNextPage && (
+        {!hasMoreLocal && hasNextPage && fetchNextPage && (
           <div
             ref={horizontalSentinelRef}
             className="flex items-center gap-3 shrink-0 snap-start"

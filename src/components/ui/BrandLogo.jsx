@@ -7,7 +7,7 @@ function BrandLogo({ size = 'default', className = '' }) {
     ? 'ar'
     : 'en'
 
-  const logoSrc = size === 'icon' ? '/favicon.svg' : `/logo-dark.png`
+  const logoSrc = '/favicon.svg'
 
   const sizeClasses = {
     icon: 'w-8 h-8 sm:w-9 sm:h-9 rounded-full',
@@ -21,6 +21,9 @@ function BrandLogo({ size = 'default', className = '' }) {
   return (
     <img
       src={logoSrc}
+      width={64}
+      height={64}
+      loading={size === 'footer' ? 'lazy' : 'eager'}
       alt={lang === 'ar' ? 'سكاوت' : 'Scout'}
       draggable="false"
       className={`select-none shrink-0 transition-transform duration-500 ease-out group-hover:scale-105 group-hover:rotate-6 hover:rotate-6 ${size === 'icon' ? 'group-hover:rotate-45 drop-shadow-[0_0_10px_rgba(215,168,71,0.5)]' : ''} ${cls} ${className}`}

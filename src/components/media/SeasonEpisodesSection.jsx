@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { lazy, Suspense, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaCalendarAlt,
@@ -20,7 +20,8 @@ import {
   formatRunTime,
   useCurrentLanguage,
 } from '../../utils/constants.js'
-import VideoModal from '../ui/VideoModal.jsx'
+
+const VideoModal = lazy(() => import('../ui/VideoModal.jsx'))
 
 function EpisodeCard({ episode, seasonPoster, onPlayEpisode }) {
   const { t, i18n } = useTranslation()
@@ -443,14 +444,18 @@ function SeasonEpisodesSection({ media }) {
       )}
 
       {/* Episode Video Modal */}
-      <VideoModal
-        isOpen={activeVideoModal.isOpen}
-        onClose={() =>
-          setActiveVideoModal((prev) => ({ ...prev, isOpen: false }))
-        }
-        videos={activeVideoModal.videos}
-        title={activeVideoModal.title}
-      />
+      {activeVideoModal.isOpen && (
+        <Suspense fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}>
+          <VideoModal
+            isOpen
+            onClose={() =>
+              setActiveVideoModal((prev) => ({ ...prev, isOpen: false }))
+            }
+            videos={activeVideoModal.videos}
+            title={activeVideoModal.title}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

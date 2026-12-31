@@ -63,6 +63,7 @@
     "now": "now",
     "backToDiscover": "Back to Discover",
     "loadMore": "Load More",
+    "feedUnavailable": "This row couldn’t load.",
     "loadingMore": "Loading more..."
   },
   "footer": {
@@ -321,5 +322,17 @@
     "termsAccount": "Use accurate account information and respect other users. Local collections can be lost when browser storage is cleared. Refer to the privacy notice for the current handling of account and browser data.",
     "dateOfBirth": "Date of birth",
     "dateOfBirthHint": "Your birthday stays private. We calculate your age from this date."
+  },
+  "membership": {
+    "title": "Make Scout yours",
+    "collection": "Keep your favorites and watchlist together with a free account.",
+    "reaction": "Join the conversation and react to other members.",
+    "library": "Save your collection across devices.",
+    "discuss": "Rate titles, write reviews and join discussions.",
+    "profile": "Personalize your profile and choose your favorite genres.",
+    "free": "Completely free. No subscription required.",
+    "join": "Create a free account",
+    "signIn": "Already a member? Sign in",
+    "later": "Maybe later"
   }
 }

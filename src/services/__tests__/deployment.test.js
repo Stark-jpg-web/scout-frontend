@@ -4,10 +4,14 @@ import { avatarUrl } from '../profileApi'
 import process from 'node:process'
 
 const previous = process.env.SCOUT_BACKEND_URL
+const previousBypass = process.env.SCOUT_VERCEL_BYPASS_SECRET
 afterEach(() => {
   vi.unstubAllGlobals()
   if (previous === undefined) delete process.env.SCOUT_BACKEND_URL
   else process.env.SCOUT_BACKEND_URL = previous
+  if (previousBypass === undefined)
+    delete process.env.SCOUT_VERCEL_BYPASS_SECRET
+  else process.env.SCOUT_VERCEL_BYPASS_SECRET = previousBypass
 })
 function response() {
   return {
@@ -90,4 +94,53 @@ it('allows Cloudinary avatar delivery and rejects arbitrary image hosts', () => 
     )
   ).toContain('res.cloudinary.com')
   expect(avatarUrl('https://evil.example/avatar.webp')).toBe('')
+})
+
+it('keeps the backend automation credential server-side and explains protected deployments', async () => {
+  process.env.SCOUT_BACKEND_URL = 'https://scout-api.example.com'
+  process.env.SCOUT_VERCEL_BYPASS_SECRET = 'test-server-secret'
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      status: 302,
+      headers: new Headers({
+        location: 'https://vercel.com/sso-api?url=protected',
+      }),
+    }))
+  )
+  const res = response()
+  await handler(
+    {
+      headers: { 'x-vercel-protection-bypass': 'untrusted-client-value' },
+      method: 'GET',
+      url: '/api/proxy?path=v1/users/me',
+    },
+    res
+  )
+  const [url, request] = fetch.mock.calls[0]
+  expect(request.headers.get('x-vercel-protection-bypass')).toBe(
+    'test-server-secret'
+  )
+  expect(String(url)).not.toContain('test-server-secret')
+  expect(res.statusCode).toBe(503)
+  expect(res.body).toContain('requires Vercel authentication')
+  expect(res.body).not.toContain('test-server-secret')
+})
+
+it('distinguishes a missing Vercel backend from an application 404', async () => {
+  process.env.SCOUT_BACKEND_URL = 'https://scout-api.example.com'
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      status: 404,
+      headers: new Headers({ 'x-vercel-error': 'NOT_FOUND' }),
+    }))
+  )
+  const res = response()
+  await handler(
+    { headers: {}, method: 'GET', url: '/api/proxy?path=v1/health' },
+    res
+  )
+  expect(res.statusCode).toBe(502)
+  expect(res.body).toContain('Check SCOUT_BACKEND_URL')
 })

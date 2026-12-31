@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -78,25 +78,12 @@ function mount(path = '/profile') {
   )
 }
 
-it('lets guests browse the profile and offers free signup for customization', async () => {
+it('offers guests account access without editable profile controls', async () => {
   profile = null
-  const user = userEvent.setup()
   mount()
-  await screen.findByRole('heading', { name: 'Guest', exact: true })
-  await user.click(
-    screen.getByRole('button', { name: 'Edit profile', exact: true })
-  )
-  const dialog = screen.getByRole('dialog')
-  expect(
-    within(dialog).getByRole('link', { name: 'Create free account' })
-  ).toHaveAttribute('href', '/signup')
-  expect(within(dialog).getByRole('link', { name: 'Log in' })).toHaveAttribute(
-    'href',
-    '/login'
-  )
-  expect(
-    fetch.mock.calls.some(([, options]) => options?.method === 'PATCH')
-  ).toBe(false)
+  await screen.findByRole('heading', { name: 'Make Scout yours' })
+  expect(screen.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/signup?returnTo=/profile')
+  expect(screen.queryByRole('button', { name: 'Edit profile', exact: true })).toBeNull()
 })
 
 it('saves profile edits to the API and updates the header immediately', async () => {

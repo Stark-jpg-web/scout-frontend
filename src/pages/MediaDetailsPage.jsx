@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -26,7 +26,6 @@ import {
 import RatingBadge from '../components/ui/RatingBadge.jsx'
 import FavoriteBadge from '../components/ui/FavoriteBadge.jsx'
 import Watchlist from '../components/ui/Watchlist.jsx'
-import VideoModal from '../components/ui/VideoModal.jsx'
 import ShareButton from '../components/ui/ShareButton'
 import WatchProviders from '../components/media/WatchProviders'
 import CommentsSection from '../components/library/CommentsSection.jsx'
@@ -34,6 +33,8 @@ import CastCrewRow from '../components/media/CastCrewRow.jsx'
 import MediaCarousel from '../components/media/MediaCarousel.jsx'
 import SeasonEpisodesSection from '../components/media/SeasonEpisodesSection.jsx'
 import ProductionCompaniesSection from '../components/media/ProductionCompaniesSection.jsx'
+
+const VideoModal = lazy(() => import('../components/ui/VideoModal.jsx'))
 
 function MediaDetailsPage() {
   const { mediaType = 'movie', id } = useParams()
@@ -297,10 +298,6 @@ function MediaDetailsPage() {
           </div>
 
           <ShareButton media={{ ...media, media_type: mediaType }} />
-          {/* Interactive User Star Rating & Comments Section */}
-          <div className="pt-2 max-w-xl">
-            <CommentsSection key={`${mediaType}:${id}`} media={{ ...media, media_type: mediaType }} />
-          </div>
           {/* Overview Synopsis */}
           <div className="space-y-2 pt-2">
             <h2 className="text-base sm:text-lg font-bold text-foreground">
@@ -312,6 +309,8 @@ function MediaDetailsPage() {
           </div>
         </div>
       </div>
+
+      <WatchProviders media={{ ...media, media_type: mediaType }} />
 
       {/* 3. Key Facts & Financial Stats Grid */}
       <div className="space-y-3 px-1">
@@ -418,9 +417,6 @@ function MediaDetailsPage() {
         />
       )}
 
-      {/* 6. Where to Watch (TMDB / JustWatch) */}
-      <WatchProviders media={{ ...media, media_type: mediaType }} />
-
       {/* 7. Production Companies & Networks */}
       {(media.production_companies?.length > 0 ||
         media.networks?.length > 0) && (
@@ -441,12 +437,17 @@ function MediaDetailsPage() {
       )}
 
       {/* 7. YouTube Trailer Modal */}
-      <VideoModal
-        isOpen={isTrailerOpen}
-        onClose={() => setTrailerOpen(false)}
-        videos={media?.videos || []}
-        title={title}
-      />
+      <CommentsSection key={`${mediaType}:${id}`} media={{ ...media, media_type: mediaType }} />
+      {isTrailerOpen && (
+        <Suspense fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}>
+          <VideoModal
+            isOpen
+            onClose={() => setTrailerOpen(false)}
+            videos={media?.videos || []}
+            title={title}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

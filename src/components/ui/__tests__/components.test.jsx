@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render as testingRender, screen, fireEvent } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import RatingBadge from '../RatingBadge.jsx'
@@ -45,15 +45,17 @@ describe('UI Badges & Switchers', () => {
   describe('FavoriteBadge', () => {
     const sampleMovie = { id: 101, title: 'Inception' }
 
-    it('toggles favorite status on click and updates store', () => {
+    it('prompts guests to join before saving favorites', () => {
       render(<FavoriteBadge media={sampleMovie} />)
       const btn = screen.getByRole('button')
 
       expect(useStore.getState().favorites['movie:101']).toBeUndefined()
 
+      const listener = vi.fn()
+      window.addEventListener('scout-require-account', listener, { once: true })
       fireEvent.click(btn)
-      expect(useStore.getState().favorites['movie:101']).toBeDefined()
-      expect(useStore.getState().favorites['movie:101'].title).toBe('Inception')
+      expect(listener).toHaveBeenCalled()
+      expect(useStore.getState().favorites['movie:101']).toBeUndefined()
 
       fireEvent.click(btn)
       expect(useStore.getState().favorites['movie:101']).toBeUndefined()
@@ -63,15 +65,17 @@ describe('UI Badges & Switchers', () => {
   describe('Watchlist', () => {
     const sampleShow = { id: 202, name: 'Breaking Bad' }
 
-    it('toggles watchlist status on click and updates store', () => {
+    it('prompts guests to join before saving watchlist', () => {
       render(<Watchlist media={sampleShow} />)
       const btn = screen.getByRole('button')
 
       expect(useStore.getState().watchlist['tv:202']).toBeUndefined()
 
+      const listener = vi.fn()
+      window.addEventListener('scout-require-account', listener, { once: true })
       fireEvent.click(btn)
-      expect(useStore.getState().watchlist['tv:202']).toBeDefined()
-      expect(useStore.getState().watchlist['tv:202'].title).toBe('Breaking Bad')
+      expect(listener).toHaveBeenCalled()
+      expect(useStore.getState().watchlist['tv:202']).toBeUndefined()
 
       fireEvent.click(btn)
       expect(useStore.getState().watchlist['tv:202']).toBeUndefined()

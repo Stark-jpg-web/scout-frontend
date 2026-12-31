@@ -48,14 +48,29 @@ export default function WatchProviders({ media }) {
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const [isOpen, setIsOpen] = useState(true)
+  const [region, setRegion] = useState(() => {
+    const localeRegion = navigator.language?.split('-').at(-1)?.toUpperCase()
+    return /^[A-Z]{2}$/.test(localeRegion || '') &&
+      navigator.language.includes('-')
+      ? localeRegion
+      : 'US'
+  })
   const type = media.media_type || (media.name && !media.title ? 'tv' : 'movie')
   const query = useQuery({
     queryKey: ['watch-providers', type, media.id],
-    queryFn: () => apiFetch(`/${type}/${media.id}/watch/providers`),
+    queryFn: ({ signal }) =>
+      apiFetch(`/${type}/${media.id}/watch/providers`, {}, signal),
     staleTime: 3600000,
   })
 
-  const data = query.data?.results?.US
+  const territories = query.data?.results || {}
+  const regions = [...new Set([region, ...Object.keys(territories)])]
+    .filter((code) => /^[A-Z]{2}$/.test(code))
+    .sort()
+  const regionNames = Intl.DisplayNames
+    ? new Intl.DisplayNames([ar ? 'ar' : 'en'], { type: 'region' })
+    : null
+  const data = territories[region]
   const link =
     typeof data?.link === 'string' &&
     /^https:\/\/(www\.)?themoviedb\.org\//.test(data.link)
@@ -69,10 +84,7 @@ export default function WatchProviders({ media }) {
       seen.add(provider.provider_id)
       return true
     })
-    .sort(
-      (a, b) =>
-        (a.display_priority ?? 999) - (b.display_priority ?? 999)
-    )
+    .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999))
   return (
     <div className="space-y-4 pt-4 border-t border-border/40">
       <button
@@ -115,15 +127,26 @@ export default function WatchProviders({ media }) {
 
       {isOpen && (
         <div className="animate-fade-in space-y-5">
+          <label className="flex items-center gap-3 text-sm">
+            {ar ? 'البلد أو المنطقة' : 'Country or region'}
+            <select
+              className="control-btn"
+              value={region}
+              onChange={(event) => setRegion(event.target.value)}
+            >
+              {regions.map((code) => (
+                <option key={code} value={code}>
+                  {regionNames?.of(code) || code}
+                </option>
+              ))}
+            </select>
+          </label>
           {query.isPending ? (
             <p role="status" className="text-sm text-muted">
               {ar ? 'جارٍ التحقق من التوفر…' : 'Checking availability…'}
             </p>
           ) : query.isError ? (
-            <button
-              className="profile-button"
-              onClick={() => query.refetch()}
-            >
+            <button className="profile-button" onClick={() => query.refetch()}>
               {ar ? 'إعادة المحاولة' : 'Retry availability'}
             </button>
           ) : providers.length === 0 ? (

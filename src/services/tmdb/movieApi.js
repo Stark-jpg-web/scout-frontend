@@ -1,7 +1,7 @@
 const baseUrl = import.meta.env.VITE_TMDB_BASE_URL
 const accessToken = import.meta.env.VITE_TMDB_ACCESS_TOKEN
 
-export async function apiFetch(endpoint, params = {}) {
+export async function apiFetch(endpoint, params = {}, signal) {
   if (!baseUrl || !accessToken) {
     throw new Error('missing TMDB configuration.')
   }
@@ -15,6 +15,7 @@ export async function apiFetch(endpoint, params = {}) {
   }
 
   const response = await fetch(url, {
+    signal,
     headers: {
       accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -37,33 +38,43 @@ export async function apiFetch(endpoint, params = {}) {
   return data
 }
 
-async function fetchWithFallBack(endpoint, params = {}) {
-  const data = await apiFetch(endpoint, params)
+async function fetchWithFallBack(endpoint, params = {}, signal) {
+  const data = await apiFetch(endpoint, params, signal)
   const language = params.language || 'en-US'
   if (!language.startsWith('ar') || !data?.results) {
     return data
   }
   const hasIncompleteData = data.results.some(
     (item) =>
-      !item?.overview?.trim() ||
-      (!item?.title?.trim() && !item?.name?.trim())
+      !item?.title?.trim() &&
+      !item?.name?.trim() &&
+      !item?.original_title?.trim() &&
+      !item?.original_name?.trim()
   )
   if (hasIncompleteData) {
     try {
-      const enData = await apiFetch(endpoint, { ...params, language: 'en-US' })
+      const enData = await apiFetch(
+        endpoint,
+        { ...params, language: 'en-US' },
+        signal
+      )
       const enMap = new Map(enData.results?.map((m) => [m.id, m]) || [])
       data.results = data.results.map((item) => {
         const enItem = enMap.get(item.id)
         return {
           ...item,
           // If Arabic title is missing, use English
-          title: item.title?.trim() || enItem?.title || item.original_title || '',
+          title:
+            item.title?.trim() || enItem?.title || item.original_title || '',
           name: item.name?.trim() || enItem?.name || item.original_name || '',
           // If Arabic overview is missing, use English overview
-          overview: item.overview?.trim() ? item.overview : enItem?.overview || '',
+          overview: item.overview?.trim()
+            ? item.overview
+            : enItem?.overview || '',
         }
       })
     } catch (err) {
+      if (signal?.aborted) throw err
       console.warn('English list fallback failed:', err)
     }
   }
@@ -73,39 +84,68 @@ async function fetchWithFallBack(endpoint, params = {}) {
 export function fetchTrending(
   mediaType = 'all',
   timeWindow = 'week',
-  language = 'en-US'
+  language = 'en-US',
+  signal
 ) {
-  return fetchWithFallBack(`/trending/${mediaType}/${timeWindow}`, { language })
+  return fetchWithFallBack(
+    `/trending/${mediaType}/${timeWindow}`,
+    { language },
+    signal
+  )
 }
-export function fetchTopRated(mediaType = 'all', page = 1, language = 'en-US') {
-  return fetchWithFallBack(`/${mediaType}/top_rated`, { page, language })
+export function fetchTopRated(
+  mediaType = 'all',
+  page = 1,
+  language = 'en-US',
+  signal
+) {
+  return fetchWithFallBack(
+    `/${mediaType}/top_rated`,
+    { page, language },
+    signal
+  )
 }
-export function fetchPopular(mediaType = 'all', page = 1, language = 'en-US') {
-  return fetchWithFallBack(`/${mediaType}/popular`, { page, language })
+export function fetchPopular(
+  mediaType = 'all',
+  page = 1,
+  language = 'en-US',
+  signal
+) {
+  return fetchWithFallBack(`/${mediaType}/popular`, { page, language }, signal)
 }
 export function fetchNewReleases(
   mediaType = 'movie',
   page = 1,
-  language = 'en-US'
+  language = 'en-US',
+  signal
 ) {
   const endpoint = mediaType === 'tv' ? '/tv/on_the_air' : '/movie/now_playing'
-  return fetchWithFallBack(endpoint, {
-    page,
-    language,
-  })
+  return fetchWithFallBack(
+    endpoint,
+    {
+      page,
+      language,
+    },
+    signal
+  )
 }
 export function fetchByGenre(
   mediaType = 'movie',
   genreId = 16,
   language = 'en-US',
-  page = 1
+  page = 1,
+  signal
 ) {
-  return fetchWithFallBack(`/discover/${mediaType}`, {
-    page,
-    language,
-    with_genres: genreId,
-    sort_by: 'popularity.desc',
-  })
+  return fetchWithFallBack(
+    `/discover/${mediaType}`,
+    {
+      page,
+      language,
+      with_genres: genreId,
+      sort_by: 'popularity.desc',
+    },
+    signal
+  )
 }
 export function fetchGenres(mediaType = 'movie', language = 'en-US') {
   return fetchWithFallBack(`/genre/${mediaType}/list`, { language })
@@ -115,7 +155,8 @@ export function searchMedia(
   query,
   mediaType = 'movie',
   page = 1,
-  language = 'en-US'
+  language = 'en-US',
+  signal
 ) {
   if (!query || typeof query !== 'string' || query.trim() === '') {
     return Promise.resolve({
@@ -126,12 +167,16 @@ export function searchMedia(
     })
   }
 
-  return fetchWithFallBack(`/search/${mediaType}`, {
-    query: query.trim(),
-    page,
-    language,
-    include_adult: false,
-  })
+  return fetchWithFallBack(
+    `/search/${mediaType}`,
+    {
+      query: query.trim(),
+      page,
+      language,
+      include_adult: false,
+    },
+    signal
+  )
 }
 
 export async function fetchMediaDetails(
@@ -276,11 +321,7 @@ export async function fetchEpisodeVideos(
   episodeNumber,
   language = 'en-US'
 ) {
-  if (
-    !tvId ||
-    seasonNumber === undefined ||
-    episodeNumber === undefined
-  ) {
+  if (!tvId || seasonNumber === undefined || episodeNumber === undefined) {
     return { results: [] }
   }
   try {
@@ -288,10 +329,7 @@ export async function fetchEpisodeVideos(
       `/tv/${tvId}/season/${seasonNumber}/episode/${episodeNumber}/videos`,
       { language }
     )
-    if (
-      (!data?.results || data.results.length === 0) &&
-      language !== 'en-US'
-    ) {
+    if ((!data?.results || data.results.length === 0) && language !== 'en-US') {
       const enData = await apiFetch(
         `/tv/${tvId}/season/${seasonNumber}/episode/${episodeNumber}/videos`,
         { language: 'en-US' }
@@ -306,4 +344,3 @@ export async function fetchEpisodeVideos(
     return { results: [] }
   }
 }
-

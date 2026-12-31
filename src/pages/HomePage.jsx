@@ -1,4 +1,3 @@
-import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useTrending,
@@ -7,160 +6,133 @@ import {
   useNewReleases,
   useByGenre,
 } from '../hooks/useMovies.js'
-import { CURATED_GENRES, openMediaDetail } from '../utils/constants.js'
+import useNearViewport from '../hooks/useNearViewport.js'
+import { CURATED_GENRES } from '../utils/constants.js'
 import useStore from '../store/useStore.js'
 import PreferredGenres from '../components/media/PreferredGenres'
 import MediaCarousel from '../components/media/MediaCarousel.jsx'
 import TrendingSpotlight from '../components/media/TrendingSpotlight.jsx'
 import MediaTypeSwitcher from '../components/ui/MediaTypeSwitcher.jsx'
-import { useNavigate } from 'react-router-dom'
 
-function GenreCarouselSection({ genre, mediaType, onClick }) {
-  const { t } = useTranslation()
-  const [isVisible, setIsVisible] = useState(false)
-  const containerRef = useRef(null)
+const discoveryRows = [
+  {
+    key: 'popular',
+    label: 'media.popular',
+    badge: 'popular',
+    useFeed: usePopular,
+  },
+  {
+    key: 'top-rated',
+    label: 'media.top_rated',
+    badge: 'top_rated',
+    useFeed: useTopRated,
+  },
+  {
+    key: 'new-releases',
+    label: 'media.new_releases',
+    badge: 'new_releases',
+    useFeed: useNewReleases,
+  },
+]
 
-  useEffect(() => {
-    if (!containerRef.current || isVisible) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '350px' }
-    )
-    observer.observe(containerRef.current)
-    return () => observer.disconnect()
-  }, [isVisible])
-
-  const genreId = mediaType === 'tv' ? genre.tvId : genre.movieId
-  const { data, isLoading } = useByGenre(mediaType, genreId, {
-    enabled: isVisible,
-  })
-
+function DeferredRow({ children, label }) {
+  const [ref, near] = useNearViewport({ once: true, rootMargin: '350px 0px' })
   return (
-    <div ref={containerRef} className="min-h-[220px]">
-      <MediaCarousel
-        title={t(genre.labelKey)}
-        items={data?.results || []}
-        isLoading={isVisible ? isLoading : true}
-        seeAllLink={`/discover/${genre.key}`}
-        badgeVariant={genre.badgeVariant}
-        onCardClick={onClick}
-      />
+    <div ref={ref} className="min-h-[20rem] sm:min-h-[25rem] md:min-h-[29rem]">
+      {near
+        ? children
+        : label && <h2 className="text-lg font-bold">{label}</h2>}
     </div>
   )
 }
 
-function HomePage() {
-  const navigate = useNavigate()
+function RowError({ retry }) {
+  const { t } = useTranslation()
+  return (
+    <div role="status" className="flex items-center gap-3">
+      <span>{t('general.feedUnavailable')}</span>
+      <button type="button" className="profile-button" onClick={retry}>
+        {t('account.retry')}
+      </button>
+    </div>
+  )
+}
+
+function FeedRow({ useFeed, mediaType, title, route, badgeVariant, genreId }) {
+  const query = useFeed(mediaType, genreId)
+  return (
+    <>
+      <MediaCarousel
+        title={title}
+        items={query.data?.results || []}
+        isLoading={query.isPending}
+        seeAllLink={route}
+        badgeVariant={badgeVariant}
+      />
+      {query.isError && <RowError retry={() => query.refetch()} />}
+    </>
+  )
+}
+
+export default function HomePage() {
   const { t } = useTranslation()
   const mediaType = useStore((state) => state.mediaType)
-
-  const handleOpenMediaDetail = (media) => {
-    openMediaDetail(navigate, media, mediaType)
-  }
-
-  // Primary Discovery Queries
   const trending = useTrending(mediaType)
-  const topRated = useTopRated(mediaType)
-  const popular = usePopular(mediaType)
-  const newReleases = useNewReleases(mediaType)
-
-  const isError =
-    trending.isError ||
-    topRated.isError ||
-    popular.isError ||
-    newReleases.isError
-
-  const error =
-    trending.error || topRated.error || popular.error || newReleases.error
+  const items = trending.data?.results || []
 
   return (
     <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-4xl font-bold tracking-tight text-foreground">
             {t('app.name')}
           </h1>
           <p className="text-base text-muted">{t('app.tagline')}</p>
         </div>
-        <div>
-          <MediaTypeSwitcher />
-        </div>
-      </div>
+        <MediaTypeSwitcher />
+      </header>
 
-      {/* Error State */}
-      {isError && (
-        <div className="p-4 rounded-xl bg-accent/10 border border-accent/20 text-accent">
-          <p className="text-sm opacity-80">{error?.message}</p>
-        </div>
-      )}
-
-      {/* Live Spotlight Hero */}
-      {/* <HeroBanner media={heroItem} isLoading={trending.isLoading} /> */}
-
-      {/* Trending Spotlight Showcase (#2 onwards) */}
+      {trending.isError && <RowError retry={() => trending.refetch()} />}
       <TrendingSpotlight
-        items={trending.data?.results || []}
-        isLoading={trending.isLoading}
-        onCardClick={handleOpenMediaDetail}
+        key={mediaType}
+        items={items.slice(0, 6)}
+        isLoading={trending.isPending}
       />
-
-      <PreferredGenres onCardClick={handleOpenMediaDetail} />
-      {/* 4 Primary Discovery Carousels */}
       <MediaCarousel
         title={t('media.trending') + ' ' + t('general.now')}
-        items={trending.data?.results || []}
-        isLoading={trending.isLoading}
+        items={items}
+        isLoading={trending.isPending}
         seeAllLink="/discover/trending"
         badgeVariant="trending"
-        onCardClick={handleOpenMediaDetail}
       />
+      <PreferredGenres />
 
-      {/* Trending Spotlight Showcase (#2 onwards) */}
-
-      <MediaCarousel
-        title={t('media.popular') + ' ' + t('general.now')}
-        items={popular.data?.results || []}
-        isLoading={popular.isLoading}
-        seeAllLink="/discover/popular"
-        badgeVariant="popular"
-        onCardClick={handleOpenMediaDetail}
-      />
-      <MediaCarousel
-        title={t('media.top_rated')}
-        items={topRated.data?.results || []}
-        isLoading={topRated.isLoading}
-        seeAllLink="/discover/top-rated"
-        badgeVariant="top_rated"
-        onCardClick={handleOpenMediaDetail}
-      />
-      <MediaCarousel
-        title={t('media.new_releases')}
-        items={newReleases.data?.results || []}
-        isLoading={newReleases.isLoading}
-        seeAllLink="/discover/new-releases"
-        badgeVariant="new_releases"
-        onCardClick={handleOpenMediaDetail}
-      />
-
-      {/* Curated Genre Carousels */}
-      <div id="genres" className="space-y-6 scroll-mt-24">
-        {CURATED_GENRES.map((genre) => (
-          <GenreCarouselSection
-            key={genre.key}
-            genre={genre}
+      {discoveryRows.map(({ key, label, badge, useFeed }) => (
+        <DeferredRow key={key} label={t(label)}>
+          <FeedRow
+            useFeed={useFeed}
+            title={t(label)}
+            route={'/discover/' + key}
+            badgeVariant={badge}
             mediaType={mediaType}
-            onClick={handleOpenMediaDetail}
           />
+        </DeferredRow>
+      ))}
+
+      <div id="genres" className="space-y-6 scroll-mt-6">
+        {CURATED_GENRES.map((genre) => (
+          <DeferredRow key={genre.key} label={t(genre.labelKey)}>
+            <FeedRow
+              useFeed={useByGenre}
+              title={t(genre.labelKey)}
+              route={'/discover/' + genre.key}
+              badgeVariant={genre.badgeVariant}
+              genreId={mediaType === 'tv' ? genre.tvId : genre.movieId}
+              mediaType={mediaType}
+            />
+          </DeferredRow>
         ))}
       </div>
     </div>
   )
 }
-
-export default HomePage

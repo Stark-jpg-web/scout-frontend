@@ -1,14 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render as testingRender, screen, fireEvent, act } from '@testing-library/react'
+import {
+  render as testingRender,
+  screen,
+  fireEvent,
+  act,
+} from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import TrendingSpotlight from '../TrendingSpotlight.jsx'
 import useStore from '../../../store/useStore.js'
 
 function render(element) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  })
   client.setQueryData(['account', 'session'], null)
-  return testingRender(<QueryClientProvider client={client}>{element}</QueryClientProvider>)
+  return testingRender(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
 }
 
 // Simple mock for i18next
@@ -100,52 +111,39 @@ describe('TrendingSpotlight Component', () => {
     expect(handleCardClick).toHaveBeenCalledWith(sampleItems[0])
   })
 
-  it('freezes autoplay timer when scrolled out of viewport', () => {
+  it('observes the loaded hero and freezes autoplay when it leaves the viewport', () => {
     vi.useFakeTimers()
-    render(
+    let notify
+    class Observer {
+      constructor(callback) {
+        notify = callback
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', Observer)
+    const hero = (items, isLoading) => (
       <BrowserRouter>
-        <TrendingSpotlight items={sampleItems} isLoading={false} />
+        <TrendingSpotlight items={items} isLoading={isLoading} />
       </BrowserRouter>
     )
-
-    // Initially at Dune (#1)
-    expect(
-      screen.getByRole('heading', { name: 'Dune: Part Two' })
-    ).toBeInTheDocument()
-
-    // Advances to slide 2 (Oppenheimer) after 5.5s
-    act(() => {
-      vi.advanceTimersByTime(5500)
-    })
-    expect(
-      screen.getByRole('heading', { name: 'Oppenheimer' })
-    ).toBeInTheDocument()
-
-    // Mock scrolling past the spotlight (scrolled out of view above navbar)
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      top: -800,
-      bottom: 60,
-      left: 0,
-      right: 1000,
-      width: 1000,
-      height: 860,
-    })
-
-    act(() => {
-      fireEvent.scroll(window)
-    })
-
-    // Advance 12 seconds while out of view
-    act(() => {
-      vi.advanceTimersByTime(12000)
-    })
-
-    // Must still be Oppenheimer: autoplay remained frozen while scrolled below!
-    expect(
-      screen.getByRole('heading', { name: 'Oppenheimer' })
-    ).toBeInTheDocument()
-
-    vi.useRealTimers()
-    vi.restoreAllMocks()
+    try {
+      const { rerender } = render(hero([], true))
+      expect(notify).toBeUndefined()
+      rerender(hero(sampleItems, false))
+      act(() => notify([{ isIntersecting: true }]))
+      act(() => vi.advanceTimersByTime(5500))
+      expect(
+        screen.getByRole('heading', { name: 'Oppenheimer' })
+      ).toBeInTheDocument()
+      act(() => notify([{ isIntersecting: false }]))
+      act(() => vi.advanceTimersByTime(12000))
+      expect(
+        screen.getByRole('heading', { name: 'Oppenheimer' })
+      ).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
   })
 })

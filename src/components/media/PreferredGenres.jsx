@@ -1,33 +1,66 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../hooks/useSession'
 import useStore from '../../store/useStore'
-import { fetchPreferredGenrePage } from '../../utils/preferredGenres'
+import useNearViewport from '../../hooks/useNearViewport'
+import { mixGenreResults, tvGenreIdsFor } from '../../utils/preferredGenres'
+import { genreQuery } from '../../hooks/useMovies'
 import MediaCarousel from './MediaCarousel'
 
 export default function PreferredGenres({ onCardClick }) {
+  const queryClient = useQueryClient()
   const { data: user } = useSession()
   const { i18n } = useTranslation()
   const mediaType = useStore((state) => state.mediaType)
   const ar = i18n.language.startsWith('ar')
   const ids = [...(user?.favoriteGenres || [])].sort((a, b) => a - b)
   const language = ar ? 'ar-SA' : 'en-US'
+  const mappedIds = mediaType === 'tv' ? tvGenreIdsFor(ids) : ids
+  const [rowRef, near] = useNearViewport({
+    once: true,
+    rootMargin: '350px 0px',
+    enabled: Boolean(user && mappedIds.length),
+  })
   const query = useQuery({
-    queryKey: ['preferred-genres', ids, language, mediaType],
-    queryFn: () =>
-      fetchPreferredGenrePage(ids, language, 1, 40, mediaType).then(
-        (data) => data.results
-      ),
-    enabled: !!user && ids.length > 0,
+    queryKey: ['preferred-genres', mappedIds, language, mediaType],
+    queryFn: async ({ signal }) => {
+      const pages = []
+      let failure
+      for (let start = 0; start < mappedIds.length; start += 2) {
+        if (signal.aborted) throw signal.reason
+        const batch = await Promise.allSettled(
+          mappedIds
+            .slice(start, start + 2)
+            .map((id) =>
+              queryClient.fetchQuery(genreQuery(mediaType, id, language))
+            )
+        )
+        for (const item of batch) {
+          if (item.status === 'fulfilled')
+            pages.push({ ...item.value, mediaType })
+          else failure = item.reason
+        }
+      }
+      if (failure && !pages.length) throw failure
+      return mixGenreResults(pages, 12)
+    },
+    enabled: near && !!user && mappedIds.length > 0,
     staleTime: 300000,
   })
 
-  if (!user || !ids.length) return null
+  if (!user || !mappedIds.length) return null
 
   return (
-    <section>
-      {query.isError ? (
+    <section
+      ref={rowRef}
+      className="min-h-[20rem] sm:min-h-[25rem] md:min-h-[29rem]"
+    >
+      {!near ? (
+        <h2 className="text-lg font-bold">
+          {ar ? 'من أنواعك المفضلة' : 'From your favorite genres'}
+        </h2>
+      ) : query.isError ? (
         <div className="community-panel">
           <p>
             {ar

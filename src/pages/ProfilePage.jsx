@@ -42,7 +42,7 @@ const image = (path, size = 'w342') =>
     : undefined
 
 export default function ProfilePage() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const L = (en, arabic) => (ar ? arabic : en)
   const { data: user, isPending, isError, refetch } = useSession()
@@ -507,6 +507,15 @@ export default function ProfilePage() {
         <button className="profile-button" onClick={() => refetch()}>
           {L('Try again', 'حاول مجدداً')}
         </button>
+      </section>
+    )
+  if (!user)
+    return (
+      <section className="profile-quiet profile-stack">
+        <h1>{t('membership.title')}</h1>
+        <p>{t('membership.profile')}</p>
+        <Link className="profile-primary" to="/signup?returnTo=/profile">{t('membership.join')}</Link>
+        <Link className="profile-text-button" to="/login?returnTo=/profile">{t('membership.signIn')}</Link>
       </section>
     )
   const name = user

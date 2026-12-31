@@ -21,7 +21,7 @@ import RatingBadge from '../ui/RatingBadge.jsx'
 import FavoriteBadge from '../ui/FavoriteBadge.jsx'
 import Watchlist from '../ui/Watchlist.jsx'
 import useLibrary from '../../hooks/useLibrary.js'
-import { useSmoothScrollbar } from '../ui/SmoothScrollContext.js'
+import useNearViewport from '../../hooks/useNearViewport.js'
 
 const AUTOPLAY_DELAY_MS = 5500
 
@@ -35,12 +35,14 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
   const touchStartRef = useRef({ x: 0, y: 0, time: 0 })
   const thumbnailRailRef = useRef(null)
   const activeThumbRef = useRef(null)
-  const sectionRef = useRef(null)
-
-  const [isInView, setIsInView] = useState(true)
-  const scrollbar = useSmoothScrollbar()
-
   const totalItems = items.length
+  const [sectionRef, isInView] = useNearViewport({
+    enabled: !isLoading && totalItems > 0,
+  })
+  const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden)
+  const [motionReduced, setMotionReduced] = useState(false)
+  const canAnimate =
+    isPlaying && !isHovered && isInView && isPageVisible && !motionReduced
 
   // Advance to next slide
   const handleNext = useCallback(() => {
@@ -62,132 +64,34 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
     setIsPlaying((prev) => !prev)
   }
 
-  // Preload next slide's backdrop image in background for instant transitions
   useEffect(() => {
-    if (totalItems <= 1) return
-    const nextIdx = (currentIndex + 1) % totalItems
-    const nextItem = items[nextIdx]
-    if (nextItem?.backdrop_path) {
-      const img = new Image()
-      img.src = getImageUrl(
-        nextItem.backdrop_path,
-        window.innerWidth < 768
-          ? TMDB_IMAGE_SIZES.BACKDROP_SM
-          : TMDB_IMAGE_SIZES.BACKDROP_LG
+    const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const motion = () =>
+      setMotionReduced(
+        !!preference?.matches ||
+          document.documentElement.dataset.reducedMotion === 'true'
       )
-    }
-  }, [currentIndex, items, totalItems])
-
-  // Viewport detection: freeze autoplay timer whenever user scrolls past the spotlight area
-  useEffect(() => {
-    const el = sectionRef.current
-    if (!el) return
-
-    const updateVisibility = () => {
-      if (!sectionRef.current) return
-      const rect = sectionRef.current.getBoundingClientRect()
-
-      // Guard for unmeasured initial layout or test environments
-      if (rect.height === 0 && rect.width === 0 && rect.bottom === 0) {
-        return
-      }
-
-      const vh = window.innerHeight || document.documentElement.clientHeight
-
-      // Calculate visible height of the spotlight section (accounting for ~70px top navbar)
-      const visibleTop = Math.max(rect.top, 70)
-      const visibleBottom = Math.min(rect.bottom, vh)
-      const visibleHeight = Math.max(0, visibleBottom - visibleTop)
-
-      // Section is in view only if:
-      // 1. At least 200px of spotlight height is actively visible inside the viewport
-      // 2. The spotlight has not scrolled past the top (rect.bottom > 180)
-      // 3. The spotlight has entered the viewport (rect.top < vh - 80)
-      const isVisible =
-        visibleHeight >= 200 && rect.bottom > 180 && rect.top < vh - 80
-
-      setIsInView(isVisible)
-    }
-
-    // Initial check
-    updateVisibility()
-
-    // 1. IntersectionObserver for primary viewport boundary tracking
-    let observer = null
-    if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0]
-          if (!entry) return
-          const ratio =
-            typeof entry.intersectionRatio === 'number'
-              ? entry.intersectionRatio
-              : 1
-          if (!entry.isIntersecting || ratio < 0.2) {
-            setIsInView(false)
-          } else {
-            updateVisibility()
-          }
-        },
-        { threshold: [0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0] }
-      )
-      observer.observe(el)
-    }
-
-    // 2. Global window & document capture scroll listeners (handles desktop & mobile window scroll)
-    const handleScroll = () => {
-      updateVisibility()
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true, capture: true })
-    document.addEventListener('scroll', handleScroll, { passive: true, capture: true })
-    window.addEventListener('resize', handleScroll, { passive: true })
-
-    // 3. Native scroll container listener (for smooth-scroll-viewport overflow element)
-    const scrollContainer = document.getElementById('smooth-scroll-viewport')
-    if (scrollContainer) {
-      scrollContainer.addEventListener('scroll', handleScroll, { passive: true })
-    }
-
-    // 4. SmoothScrollbar momentum physics listener
-    let removeScrollListener = null
-    if (scrollbar && typeof scrollbar.addListener === 'function') {
-      scrollbar.addListener(handleScroll)
-      removeScrollListener = () => scrollbar.removeListener(handleScroll)
-    }
-
-    // 5. Tab visibility change (freezes timer when user switches browser tabs)
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        setIsInView(false)
-      } else {
-        updateVisibility()
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
+    const visibility = () => setIsPageVisible(!document.hidden)
+    const observer = new MutationObserver(motion)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-reduced-motion'],
+    })
+    motion()
+    preference?.addEventListener('change', motion)
+    document.addEventListener('visibilitychange', visibility)
     return () => {
-      if (observer) observer.disconnect()
-      window.removeEventListener('scroll', handleScroll, { capture: true })
-      document.removeEventListener('scroll', handleScroll, { capture: true })
-      window.removeEventListener('resize', handleScroll)
-      if (scrollContainer) {
-        scrollContainer.removeEventListener('scroll', handleScroll)
-      }
-      if (removeScrollListener) removeScrollListener()
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      observer.disconnect()
+      preference?.removeEventListener('change', motion)
+      document.removeEventListener('visibilitychange', visibility)
     }
-  }, [scrollbar])
+  }, [])
 
-  // Autoplay timer: pauses cleanly when hovered, paused by user, or scrolled past the area
   useEffect(() => {
-    if (!isPlaying || isHovered || !isInView || totalItems <= 1) return
-
-    const timer = setInterval(() => {
-      handleNext()
-    }, AUTOPLAY_DELAY_MS)
-
-    return () => clearInterval(timer)
-  }, [isPlaying, isHovered, isInView, totalItems, handleNext, currentIndex])
+    if (!canAnimate || totalItems <= 1) return
+    const timer = setTimeout(handleNext, AUTOPLAY_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [canAnimate, totalItems, handleNext, currentIndex])
 
   // Scroll active thumbnail smoothly into view inside horizontal rail
   useEffect(() => {
@@ -199,11 +103,11 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
       if (typeof rail.scrollTo === 'function') {
         rail.scrollTo({
           left: targetLeft,
-          behavior: 'smooth',
+          behavior: motionReduced ? 'instant' : 'smooth',
         })
       }
     }
-  }, [currentIndex])
+  }, [currentIndex, motionReduced])
 
   // Mobile passive touch swipe gestures (zero vertical scroll lock)
   const onTouchStart = (e) => {
@@ -359,17 +263,15 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
         {/* GPU-Accelerated CSS Progress Bar (Compositor Only, Zero Re-renders) */}
         <div className="absolute top-0 inset-x-0 z-30 h-1 bg-border/20 overflow-hidden">
           <div
-            key={`progress-${currentIndex}-${isPlaying && !isHovered && isInView}`}
+            key={`progress-${currentIndex}-${canAnimate}`}
             className={`h-full bg-gradient-to-r from-primary/80 via-primary to-accent shadow-[0_0_8px_rgba(215,168,71,0.7)] ${
               isRTL ? 'origin-right' : 'origin-left'
             }`}
             style={{
-              animation:
-                isPlaying && !isHovered && isInView
-                  ? `spotlightProgress ${AUTOPLAY_DELAY_MS}ms linear forwards`
-                  : 'none',
-              transform:
-                isPlaying && !isHovered && isInView ? undefined : 'scaleX(0)',
+              animation: canAnimate
+                ? `spotlightProgress ${AUTOPLAY_DELAY_MS}ms linear forwards`
+                : 'none',
+              transform: canAnimate ? undefined : 'scaleX(0)',
             }}
           />
         </div>
@@ -386,7 +288,7 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
             <img
               src={backdropSm || backdropLg}
               alt={title}
-              fetchPriority="high"
+              fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
               decoding="async"
               className="w-full h-full object-cover object-center sm:object-top animate-spotlight-fade transition-transform duration-700 ease-out group-hover:scale-102"
               onError={(e) => {

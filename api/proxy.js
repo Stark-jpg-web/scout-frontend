@@ -42,8 +42,15 @@ export default async function handler(req, res) {
     'authorization',
     'origin',
     'accept',
+    'sec-fetch-site',
   ])
     if (req.headers[key]) headers.set(key, req.headers[key])
+  if (process.env.SCOUT_VERCEL_BYPASS_SECRET) {
+    headers.set(
+      'x-vercel-protection-bypass',
+      process.env.SCOUT_VERCEL_BYPASS_SECRET
+    )
+  }
   // Never trust a caller-supplied forwarded IP. The upstream uses its Vercel edge.
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 55000)
@@ -76,6 +83,28 @@ export default async function handler(req, res) {
       redirect: 'manual',
       signal: controller.signal,
     })
+    const location = upstream.headers?.get('location') || ''
+    if (
+      (upstream.status >= 300 &&
+        upstream.status < 400 &&
+        /^https:\/\/vercel\.com\/sso-api(?:\?|$)/.test(location)) ||
+      (upstream.status === 401 &&
+        upstream.headers?.get('x-vercel-mitigated') === 'challenge')
+    ) {
+      return fail(
+        503,
+        'The backend deployment requires Vercel authentication. Configure SCOUT_VERCEL_BYPASS_SECRET in the frontend project, or select an accessible production backend URL.'
+      )
+    }
+    if (
+      upstream.status === 404 &&
+      upstream.headers?.get('x-vercel-error') === 'NOT_FOUND'
+    ) {
+      return fail(
+        502,
+        'The backend deployment or function was not found. Check SCOUT_BACKEND_URL and the backend deployment routing.'
+      )
+    }
     if (upstream.status >= 300 && upstream.status < 400)
       return fail(502, 'Scout API returned an unexpected redirect.')
     res.statusCode = upstream.status

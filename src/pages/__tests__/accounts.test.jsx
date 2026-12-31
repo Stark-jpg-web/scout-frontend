@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AccountPage from '../AccountPage'
+import { useAccountActions } from '../../hooks/useSession'
 import PasswordPage from '../PasswordPage'
 import AccountNotice from '../../components/account/AccountNotice'
 import i18n from '../../i18n'
@@ -24,6 +25,7 @@ function mount(element, path = '/login', route = '*') {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/" element={<h1>Discover</h1>} />
           <Route path={route} element={element} />
         </Routes>
       </MemoryRouter>
@@ -68,7 +70,7 @@ describe('Scout accounts', () => {
     await user.click(
       screen.getByRole('button', { name: 'Sign in', exact: true })
     )
-    await screen.findByRole('heading', { name: 'You’re in, Alex.' })
+    await screen.findByRole('heading', { name: 'Discover' })
     const request = fetch.mock.calls.find(([url]) => url.endsWith('/login'))
     expect(request[1].credentials).toBe('include')
     expect(JSON.parse(request[1].body)).toEqual({
@@ -103,12 +105,13 @@ describe('Scout accounts', () => {
       url.endsWith('/logout')
         ? response(200, {})
         : response(200, { data: { user: { firstName: 'Alex' } } })
-    mount(<AccountPage />)
+    function SignOutTest() {
+      const { signOut } = useAccountActions()
+      return <button onClick={signOut}>Sign out</button>
+    }
+    mount(<SignOutTest />)
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
-    await screen.findByRole('heading', {
-      name: 'Your next chapter starts here.',
-    })
-    expect(client.getQueryData(['account', 'session'])).toBe(null)
+    await waitFor(() => expect(client.getQueryData(['account', 'session'])).toBe(null))
     expect(localStorage.getItem('frame-finder-storage')).toBe(collection)
   })
 
@@ -244,7 +247,7 @@ describe('Scout accounts', () => {
     await user.type(screen.getByLabelText('Password'), 'Password123!')
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Create my account' }))
-    await screen.findByRole('heading', { name: 'You’re in, Alex.' })
+    await screen.findByRole('heading', { name: 'Discover' })
     const signup = fetch.mock.calls.find(([url]) => url.endsWith('/signup'))
     expect(JSON.parse(signup[1].body)).toMatchObject({
       firstName: 'Alex',
@@ -278,8 +281,8 @@ describe('Scout accounts', () => {
   it('keeps guest storage available when the account API is offline', async () => {
     handleRequest = () => response(503, {})
     mount(<AccountNotice />)
-    expect(await screen.findByText('Saved in this browser')).toBeInTheDocument()
-    expect(screen.getByText(/Clearing browser data/)).toBeInTheDocument()
+    expect(await screen.findByText('Make Scout yours')).toBeInTheDocument()
+    expect(screen.getByText(/Save your collection across devices/)).toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveAttribute('href', '/login')
     await waitFor(() => expect(fetch).toHaveBeenCalled())
   })

@@ -1,4 +1,4 @@
-import { useQuery,useInfiniteQuery } from '@tanstack/react-query'
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query'
 
 import {
   fetchTrending,
@@ -76,7 +76,7 @@ export function useTrending(type = 'movie') {
 
   return useQuery({
     queryKey: mediaKeys.trending(type, language),
-    queryFn: () => fetchTrending(type, 'week', language),
+    queryFn: ({ signal }) => fetchTrending(type, 'week', language, signal),
   })
 }
 
@@ -85,7 +85,7 @@ export function useTopRated(type = 'movie') {
 
   return useQuery({
     queryKey: mediaKeys.topRated(type, language),
-    queryFn: () => fetchTopRated(type, 1, language),
+    queryFn: ({ signal }) => fetchTopRated(type, 1, language, signal),
   })
 }
 
@@ -94,7 +94,7 @@ export function usePopular(type = 'movie') {
 
   return useQuery({
     queryKey: mediaKeys.popular(type, language),
-    queryFn: () => fetchPopular(type, 1, language),
+    queryFn: ({ signal }) => fetchPopular(type, 1, language, signal),
   })
 }
 
@@ -103,7 +103,7 @@ export function useNewReleases(type = 'movie') {
 
   return useQuery({
     queryKey: mediaKeys.newReleases(type, language),
-    queryFn: () => fetchNewReleases(type, 1, language),
+    queryFn: ({ signal }) => fetchNewReleases(type, 1, language, signal),
   })
 }
 export function useGenres(type = 'movie') {
@@ -114,11 +114,18 @@ export function useGenres(type = 'movie') {
   })
 }
 
+export function genreQuery(type, genreId, language) {
+  return {
+    queryKey: mediaKeys.byGenre(type, genreId, language, 1),
+    queryFn: ({ signal }) => fetchByGenre(type, genreId, language, 1, signal),
+    staleTime: 5 * 60 * 1000,
+  }
+}
+
 export function useByGenre(type = 'movie', genreId = 16, options = {}) {
   const language = useCurrentLanguage()
   return useQuery({
-    queryKey: mediaKeys.byGenre(type, genreId, language, 1),
-    queryFn: () => fetchByGenre(type, genreId, language, 1),
+    ...genreQuery(type, genreId, language),
     ...options,
   })
 }
@@ -129,7 +136,7 @@ export function useSearchMedia(query, type = 'movie', page = 1) {
 
   return useQuery({
     queryKey: mediaKeys.search(type, trimmed, page, language),
-    queryFn: () => searchMedia(trimmed, type, page, language),
+    queryFn: ({ signal }) => searchMedia(trimmed, type, page, language, signal),
     enabled: Boolean(trimmed.length > 0),
     staleTime: 2 * 60 * 1000,
   })
@@ -145,7 +152,11 @@ export function useMediaDetails(type = 'movie', id) {
   })
 }
 
-export function useInfiniteCategory(type = 'movie', category = 'popular', genreId = null) {
+export function useInfiniteCategory(
+  type = 'movie',
+  category = 'popular',
+  genreId = null
+) {
   const language = useCurrentLanguage()
   return useInfiniteQuery({
     queryKey: ['media', type, 'infinite', category, genreId, language],

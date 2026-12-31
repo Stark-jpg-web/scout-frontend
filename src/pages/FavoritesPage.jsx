@@ -9,7 +9,6 @@ import { useCollections } from '../hooks/useCollections'
 import LibraryImport from '../components/library/LibraryImport'
 import { CURATED_GENRES } from '../utils/constants.js'
 import { FaHeart } from 'react-icons/fa'
-import { useHydratedLibrary } from '../hooks/useLibrary.js'
 
 function FavoritesPage() {
   const { t } = useTranslation()
@@ -18,14 +17,17 @@ function FavoritesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState('date_desc')
   const [sortByGenre, setSortByGenre] = useState('all')
+  const [limit, setLimit] = useState(24)
 
   const { favorites, isPending, error, refetch } = useCollections()
-  const allFavoritesItems = useMemo(() => Object.values(favorites || {}), [favorites])
-  const hydratedFavorites = useHydratedLibrary(allFavoritesItems)
+  const allFavoritesItems = useMemo(
+    () => Object.values(favorites || {}),
+    [favorites]
+  )
 
   const filteredFavorites = useMemo(() => {
     // 1. Convert dictionary to array
-    let list = [...hydratedFavorites]
+    let list = [...allFavoritesItems]
     // 2. Filter by Media Type ('all' | 'movie' | 'tv')
     if (mediaType !== 'all') {
       list = list.filter((item) => item.media_type === mediaType)
@@ -68,7 +70,7 @@ function FavoritesPage() {
           return (b.addedAt || 0) - (a.addedAt || 0)
       }
     })
-  }, [hydratedFavorites, mediaType, searchQuery, sortBy, sortByGenre])
+  }, [allFavoritesItems, mediaType, searchQuery, sortBy, sortByGenre])
   const isFavoritesEmpty = allFavoritesItems.length === 0
   const isFilteredEmpty = !isFavoritesEmpty && filteredFavorites.length === 0
 
@@ -83,7 +85,11 @@ function FavoritesPage() {
       <AccountNotice />
       <LibraryImport />
       {isPending && <p role="status">{t('general.loading', 'Loading…')}</p>}
-      {error && <button className="profile-button" onClick={() => refetch()}>{t('account.retry', 'Retry')}</button>}
+      {error && (
+        <button className="profile-button" onClick={() => refetch()}>
+          {t('account.retry', 'Retry')}
+        </button>
+      )}
 
       <CollectionFilterToolbar
         mediaType={mediaType}
@@ -113,7 +119,21 @@ function FavoritesPage() {
           actionTo="/"
         />
       ) : (
-        <MediaGrid items={filteredFavorites} badgeVariant="" />
+        <>
+          <MediaGrid
+            items={filteredFavorites.slice(0, limit)}
+            badgeVariant=""
+          />
+          {limit < filteredFavorites.length && (
+            <button
+              type="button"
+              className="profile-button self-center"
+              onClick={() => setLimit((count) => count + 24)}
+            >
+              {t('general.loadMore')}
+            </button>
+          )}
+        </>
       )}
     </div>
   )
