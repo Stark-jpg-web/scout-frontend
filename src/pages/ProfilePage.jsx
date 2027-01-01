@@ -598,13 +598,11 @@ export default function ProfilePage() {
             </button>
           </div>
           <div className="profile-name">
-            <h1>
-              {name}
-              <BadgePill badge={user?.badge} />
-            </h1>
+            <h1>{name}</h1>
             <p className="text-muted">
               @{user?.username || user?.name || 'guest'}
             </p>
+            <BadgePill badge={user?.badge} />
             {user?.createdAt && (
               <p className="text-muted text-xs mt-2">
                 {L('Member since ', 'عضو منذ ')}

@@ -115,11 +115,9 @@ export default function PublicProfilePage() {
             </div>
           </div>
           <div className="profile-name">
-            <h1>
-              {name}
-              <BadgePill badge={user.badge} />
-            </h1>
+            <h1>{name}</h1>
             <p className="text-muted">@{user.username}</p>
+            <BadgePill badge={user.badge} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
