@@ -1,7 +1,8 @@
 import BadgePill from '../account/BadgePill'
 import { requireAccount } from '../../utils/requireAccount'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useRef } from 'react'
+import ShareButton from '../ui/ShareButton'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   useInfiniteQuery,
@@ -46,14 +47,23 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(comment.content || '')
   const [spoiler, setSpoiler] = useState(!!comment.containsSpoilers)
-  const [showReplies, setShowReplies] = useState(false)
+  const [repliesExpanded, setShowReplies] = useState(null)
   const [replyText, setReplyText] = useState('')
   const [replySpoiler, setReplySpoiler] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [moderating, setModerating] = useState(false)
+  const [searchParams] = useSearchParams()
+  const hold = useRef(null)
+  const [shareMenu, setShareMenu] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const kind = reply ? 'replies' : 'reviews'
+  const targetReply = searchParams.get('reply')
+  const showReplies =
+    repliesExpanded ??
+    (!reply && searchParams.get('comment') === comment._id && !!targetReply)
+  useEffect(() => () => clearTimeout(hold.current), [])
   const author = comment.user
   const mine = user && String(user._id) === String(author?._id)
   const canModerate =
@@ -84,6 +94,26 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     enabled: !reply && showReplies,
   })
+  useEffect(() => {
+    if (
+      showReplies &&
+      replies.data &&
+      replies.hasNextPage &&
+      !replies.isFetching &&
+      targetReply &&
+      !replies.data.pages.some((p) =>
+        p.comments.some((c) => c._id === targetReply)
+      )
+    )
+      replies.fetchNextPage()
+  }, [showReplies, replies, targetReply])
+  useEffect(() => {
+    if (reply && targetReply === comment._id) {
+      const node = document.getElementById('comment-' + comment._id)
+      node?.scrollIntoView({ block: 'center' })
+      node?.focus({ preventScroll: true })
+    }
+  }, [targetReply, reply, comment._id])
   const act = async (task) => {
     if (busy) return
     setBusy(true)
@@ -98,7 +128,21 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
     }
   }
   return (
-    <article className={`community-comment ${reply ? 'community-reply' : ''}`}>
+    <article
+      id={'comment-' + comment._id}
+      tabIndex={-1}
+      onPointerDown={(event) => {
+        if (
+          event.pointerType !== 'mouse' &&
+          !event.target.closest('button,a,textarea,input,summary')
+        )
+          hold.current = setTimeout(() => setShareMenu(true), 550)
+      }}
+      onPointerUp={() => clearTimeout(hold.current)}
+      onPointerCancel={() => clearTimeout(hold.current)}
+      onPointerMove={() => clearTimeout(hold.current)}
+      className={`community-comment ${reply ? 'community-reply' : ''} ${[searchParams.get('comment'), targetReply].includes(comment._id) ? 'comment-target' : ''}`}
+    >
       {comment.deleted ? (
         <p className="text-muted text-sm">
           {comment.removedByModeration
@@ -128,22 +172,24 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
               )}
             </Link>
             <div className="min-w-0 flex-1">
-              <Link
-                className="font-semibold text-sm hover:text-primary"
-                to={
-                  author?.username
-                    ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}`
-                    : '#'
-                }
-              >
-                {name}
-              </Link>
+              <div className="community-identity">
+                <Link
+                  className="font-semibold text-sm hover:text-primary"
+                  to={
+                    author?.username
+                      ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}`
+                      : '#'
+                  }
+                >
+                  {name}
+                </Link>
+                {author?.username && (
+                  <span className="text-muted text-xs ms-2">
+                    @{author.username}
+                  </span>
+                )}
+              </div>
               <BadgePill badge={author?.badge} />
-              {author?.username && (
-                <span className="text-muted text-xs ms-2">
-                  @{author.username}
-                </span>
-              )}
               <div className="text-xs text-muted mt-1">
                 <time dateTime={comment.createdAt}>
                   {comment.createdAt
@@ -190,7 +236,6 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
                 {ar ? 'تعديل التعليق' : 'Edit comment'}
                 <textarea
                   required
-                  maxLength="2000"
                   rows="3"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -228,6 +273,23 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
             <p className="community-content">{comment.content}</p>
           )}
           <div className="community-actions">
+            <ShareButton
+              media={media}
+              commentId={reply ? comment.review : comment._id}
+              replyId={reply ? comment._id : undefined}
+              compact
+            />
+            {!mine && (
+              <button
+                className="profile-text-button"
+                onClick={() =>
+                  user ? setReporting(true) : requireAccount('report')
+                }
+              >
+                {ar ? 'إبلاغ' : 'Report'}
+              </button>
+            )}
+
             <div className="community-reactions">
               {reactions.map(([reaction, emoji, en, arabic]) => (
                 <button
@@ -337,6 +399,49 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
                 >
                   {comment.content.slice(0, 160)}
                 </blockquote>
+                {shareMenu && (
+                  <ProfileDialog
+                    title={ar ? 'مشاركة التعليق' : 'Share comment'}
+                    onClose={() => setShareMenu(false)}
+                  >
+                    <ShareButton
+                      media={media}
+                      commentId={reply ? comment.review : comment._id}
+                      replyId={reply ? comment._id : undefined}
+                    />
+                  </ProfileDialog>
+                )}
+                {reporting && (
+                  <ProfileDialog
+                    title={ar ? 'الإبلاغ عن تعليق' : 'Report comment'}
+                    onClose={() => setReporting(false)}
+                  >
+                    <form
+                      className="profile-stack"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        const reason = new FormData(event.currentTarget).get(
+                          'reason'
+                        )
+                        act(async () => {
+                          await scoutRequest(
+                            '/community/reports/' + kind + '/' + comment._id,
+                            { method: 'POST', body: { reason } }
+                          )
+                          setReporting(false)
+                        })
+                      }}
+                    >
+                      <label className="profile-field">
+                        {ar ? 'سبب الإبلاغ' : 'Report reason'}
+                        <textarea name="reason" required maxLength={500} />
+                      </label>
+                      <button className="profile-primary" disabled={busy}>
+                        {ar ? 'إرسال' : 'Submit'}
+                      </button>
+                    </form>
+                  </ProfileDialog>
+                )}
                 {!reply && (
                   <p>
                     {ar
@@ -480,7 +585,6 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
                       {ar ? `رد على ${name}` : `Reply to ${name}`}
                       <textarea
                         required
-                        maxLength="2000"
                         rows="2"
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
@@ -570,6 +674,39 @@ export default function CommunityDiscussion({
       setSaving(false)
     }
   }
+  const [searchParams] = useSearchParams()
+  const wanted = searchParams.get('comment')
+  const wantedReply = searchParams.get('reply')
+  const located = useQuery({
+    queryKey: ['comment-location', wanted, wantedReply],
+    queryFn: () =>
+      scoutRequest(
+        '/community/locate/' +
+          (wantedReply ? 'replies' : 'reviews') +
+          '/' +
+          encodeURIComponent(wantedReply || wanted)
+      ).then((r) => r.data),
+    enabled: !!wanted,
+    retry: false,
+  })
+  useEffect(() => {
+    if (
+      wanted &&
+      located.data &&
+      String(located.data.mediaId) === String(media.id) &&
+      (threads.data?.pages.length || 0) < located.data.page &&
+      threads.hasNextPage &&
+      !threads.isFetching &&
+      !threads.data?.pages.some((p) => p.comments.some((c) => c._id === wanted))
+    )
+      threads.fetchNextPage()
+  }, [wanted, located.data, threads, media.id])
+  useEffect(() => {
+    const node = document.getElementById('comment-' + (wantedReply || wanted))
+    if (!node) return
+    node.scrollIntoView({ block: 'center', behavior: 'instant' })
+    node.focus({ preventScroll: true })
+  }, [wanted, wantedReply, threads.data])
   const title = media.title || media.name || ''
   const changeRating = async (score) => {
     setError('')
@@ -698,7 +835,6 @@ export default function CommunityDiscussion({
                 <textarea
                   required
                   rows="4"
-                  maxLength="2000"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={
@@ -707,7 +843,6 @@ export default function CommunityDiscussion({
                       : 'A scene that stayed with you? An ending that surprised you? Keep unmarked spoilers out…'
                   }
                 />
-                <span className="text-muted text-xs">{text.length}/2000</span>
               </label>
               <div className="flex flex-wrap gap-2">
                 {['🍿', '🎬', '❤️', '🤯', '👏'].map((emoji) => (
@@ -716,9 +851,7 @@ export default function CommunityDiscussion({
                     key={emoji}
                     className="community-emoji"
                     aria-label={ar ? `إضافة ${emoji}` : `Add ${emoji}`}
-                    onClick={() =>
-                      setText((value) => `${value}${emoji}`.slice(0, 2000))
-                    }
+                    onClick={() => setText((value) => `${value}${emoji}`)}
                   >
                     {emoji}
                   </button>
@@ -757,7 +890,7 @@ export default function CommunityDiscussion({
                   <button
                     type="button"
                     className="profile-button"
-                    onClick={() => setText(draft.comment.slice(0, 2000))}
+                    onClick={() => setText(draft.comment)}
                   >
                     {ar
                       ? 'استخدام مسودتي السابقة'
@@ -779,6 +912,11 @@ export default function CommunityDiscussion({
       {error && (
         <p role="alert" className="profile-feedback">
           {error}
+        </p>
+      )}
+      {located.isError && (
+        <p role="status">
+          {ar ? 'التعليق غير متاح.' : 'This comment is unavailable.'}
         </p>
       )}
       <div className="community-discussion">

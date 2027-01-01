@@ -189,7 +189,7 @@ function MediaDetailsPage() {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. Cinematic Hero Header with Backdrop */}
-      <div className="relative w-full min-h-[300px] sm:min-h-[380px] md:min-h-[440px] rounded-2xl overflow-hidden bg-surface border border-border/40 shadow-xl">
+      <div className="relative w-full min-h-[360px] sm:min-h-[440px] md:min-h-[520px] rounded-2xl overflow-hidden bg-surface border border-border/40 shadow-xl">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -238,7 +238,14 @@ function MediaDetailsPage() {
                   <RatingBadge rating={media.vote_average} size="md" />
                 )}
                 {scoutRatingCount > 0 && (
-                  <span className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground border border-primary/30 text-xs font-bold shadow-md" title={i18n.language.startsWith('ar') ? 'تقييم مستخدمي Scout' : 'Scout user rating'}>
+                  <span
+                    className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground border border-primary/30 text-xs font-bold shadow-md"
+                    title={
+                      i18n.language.startsWith('ar')
+                        ? 'تقييم مستخدمي Scout'
+                        : 'Scout user rating'
+                    }
+                  >
                     ★ {scoutRating.toFixed(1)} Scout
                   </span>
                 )}
@@ -252,17 +259,37 @@ function MediaDetailsPage() {
           {/* Metadata Badges (Rating, Year, Runtime, MediaType) */}
           <div className="flex flex-wrap items-center gap-2.5">
             {media.vote_average !== undefined && (
-              <span className="inline-flex items-center gap-1.5" title={i18n.language.startsWith('ar') ? 'التقييم الرسمي' : 'Official rating'}>
-                <span className="text-[10px] font-semibold uppercase text-muted">{i18n.language.startsWith('ar') ? 'رسمي' : 'Official'}</span>
+              <span
+                className="inline-flex items-center gap-1.5"
+                title={
+                  i18n.language.startsWith('ar')
+                    ? 'التقييم الرسمي'
+                    : 'Official rating'
+                }
+              >
+                <span className="text-[10px] font-semibold uppercase text-muted">
+                  {i18n.language.startsWith('ar') ? 'رسمي' : 'Official'}
+                </span>
                 <RatingBadge rating={media.vote_average} size="md" />
               </span>
             )}
             {scoutRatingCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30 text-xs font-semibold" title={i18n.language.startsWith('ar') ? 'تقييم مستخدمي Scout' : 'Scout user rating'}>
+              <span
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30 text-xs font-semibold"
+                title={
+                  i18n.language.startsWith('ar')
+                    ? 'تقييم مستخدمي Scout'
+                    : 'Scout user rating'
+                }
+              >
                 <span>★</span>
                 <span>{scoutRating.toFixed(1)}</span>
-                <span>{i18n.language.startsWith('ar') ? 'Scout' : 'Scout'}</span>
-                <span className="text-[10px] text-primary/70">({scoutRatingCount})</span>
+                <span>
+                  {i18n.language.startsWith('ar') ? 'Scout' : 'Scout'}
+                </span>
+                <span className="text-[10px] text-primary/70">
+                  ({scoutRatingCount})
+                </span>
               </span>
             )}
             {releaseDateStr && (
@@ -469,9 +496,14 @@ function MediaDetailsPage() {
       )}
 
       {/* 7. YouTube Trailer Modal */}
-      <CommentsSection key={`${mediaType}:${id}`} media={{ ...media, media_type: mediaType }} />
+      <CommentsSection
+        key={`${mediaType}:${id}`}
+        media={{ ...media, media_type: mediaType }}
+      />
       {isTrailerOpen && (
-        <Suspense fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}>
+        <Suspense
+          fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}
+        >
           <VideoModal
             isOpen
             onClose={() => setTrailerOpen(false)}

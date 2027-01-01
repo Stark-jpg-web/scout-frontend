@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ReportQueue from '../components/account/ReportQueue'
 import { Link, Navigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -213,12 +214,19 @@ export default function AdminPage() {
   })
   if (isPending)
     return <p role="status">{ar ? 'جارٍ التحقق…' : 'Checking access…'}</p>
+  if (session?.role === 'moderator')
+    return (
+      <article className="scout-profile">
+        <ReportQueue ar={ar} />
+      </article>
+    )
   if (!allowed) return <Navigate to="/" replace />
   return (
     <article className="scout-profile">
       <h1 className="text-3xl mb-6">
         {ar ? 'إدارة Scout' : 'Scout administration'}
       </h1>
+      <ReportQueue ar={ar} />
       <label className="profile-field">
         {ar
           ? 'ابحث بالاسم أو اسم المستخدم أو البريد'

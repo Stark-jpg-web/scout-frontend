@@ -86,12 +86,20 @@ export default function PublicProfilePage() {
       <div
         className="profile-banner"
         style={
-          backdrop
+          user.banner?.artwork === 'scout-black-hole'
             ? {
-                backgroundImage: `linear-gradient(0deg,var(--background),transparent), url("https://image.tmdb.org/t/p/w1280${backdrop}")`,
-                backgroundPosition: `center ${user.banner.position ?? 50}%`,
+                backgroundImage: 'url("/covers/scout-black-hole.webp")',
+                backgroundPosition: 'center',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundColor: '#050505',
               }
-            : undefined
+            : backdrop
+              ? {
+                  backgroundImage: `linear-gradient(0deg,var(--background),transparent), url("https://image.tmdb.org/t/p/w1280${backdrop}")`,
+                  backgroundPosition: `center ${user.banner.position ?? 50}%`,
+                }
+              : undefined
         }
       >
         <span className="profile-eyebrow">
@@ -199,13 +207,24 @@ export default function PublicProfilePage() {
           <h2>{ar ? 'قائمة المفضلة' : 'Favorites'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.libraryFavorites.map((item) => (
-              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
+              <Link
+                key={`${item.mediaType}:${item.mediaId}`}
+                to={`/${item.mediaType}/${item.mediaId}`}
+              >
                 <div className="profile-poster">
                   {item.posterPath ? (
-                    <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
-                  ) : <span>🎬</span>}
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span>🎬</span>
+                  )}
                 </div>
-                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+                <p className="text-sm mt-2">
+                  {item.title || (ar ? 'عرض العمل' : 'View title')}
+                </p>
               </Link>
             ))}
           </div>
@@ -216,13 +235,24 @@ export default function PublicProfilePage() {
           <h2>{ar ? 'قائمة المشاهدة' : 'Watchlist'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.libraryWatchlist.map((item) => (
-              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
+              <Link
+                key={`${item.mediaType}:${item.mediaId}`}
+                to={`/${item.mediaType}/${item.mediaId}`}
+              >
                 <div className="profile-poster">
                   {item.posterPath ? (
-                    <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
-                  ) : <span>🎬</span>}
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span>🎬</span>
+                  )}
                 </div>
-                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+                <p className="text-sm mt-2">
+                  {item.title || (ar ? 'عرض العمل' : 'View title')}
+                </p>
               </Link>
             ))}
           </div>
@@ -233,15 +263,28 @@ export default function PublicProfilePage() {
           <h2>{ar ? 'الأفلام المقيمة' : 'Rated movies'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.ratedMovies.map((item) => (
-              <article className="profile-rated-title" key={`${item.mediaType}:${item.mediaId}`}>
+              <article
+                className="profile-rated-title"
+                key={`${item.mediaType}:${item.mediaId}`}
+              >
                 <Link to={`/${item.mediaType}/${item.mediaId}`}>
                   <div className="profile-poster">
                     {item.posterPath ? (
-                      <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
-                    ) : <span>🎬</span>}
-                    <span className="profile-rating-badge">★ {item.userRating}/10</span>
+                      <img
+                        src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span>🎬</span>
+                    )}
+                    <span className="profile-rating-badge">
+                      ★ {item.userRating}/10
+                    </span>
                   </div>
-                  <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+                  <p className="text-sm mt-2">
+                    {item.title || (ar ? 'عرض العمل' : 'View title')}
+                  </p>
                 </Link>
                 {item.comments?.map((comment, index) => (
                   <p
@@ -249,7 +292,11 @@ export default function PublicProfilePage() {
                     dir={comment.containsSpoilers ? 'auto' : undefined}
                     key={`${item.mediaId}:${index}`}
                   >
-                    {comment.containsSpoilers ? ar ? 'تعليق يحتوي على حرق' : 'Spoiler comment' : comment.content}
+                    {comment.containsSpoilers
+                      ? ar
+                        ? 'تعليق يحتوي على حرق'
+                        : 'Spoiler comment'
+                      : comment.content}
                   </p>
                 ))}
               </article>
@@ -271,17 +318,25 @@ export default function PublicProfilePage() {
                   {item.at && (
                     <small className="text-muted">
                       {new Date(item.at).toLocaleDateString(language, {
-                        day: 'numeric', month: 'short', year: 'numeric',
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
                       })}
                     </small>
                   )}
                 </span>
                 <span className="profile-activity-kind text-primary">
                   {item.action === 'favorited'
-                    ? ar ? 'أضيف إلى المفضلة' : 'Added to favorites'
+                    ? ar
+                      ? 'أضيف إلى المفضلة'
+                      : 'Added to favorites'
                     : item.action === 'watchlisted'
-                      ? ar ? 'أضيف إلى قائمة المشاهدة' : 'Added to watchlist'
-                      : ar ? `قيّمت ${item.rating}/10` : `Rated ${item.rating}/10`}
+                      ? ar
+                        ? 'أضيف إلى قائمة المشاهدة'
+                        : 'Added to watchlist'
+                      : ar
+                        ? `قيّمت ${item.rating}/10`
+                        : `Rated ${item.rating}/10`}
                 </span>
               </Link>
             ))}
