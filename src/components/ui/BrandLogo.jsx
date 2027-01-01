@@ -7,13 +7,13 @@ function BrandLogo({ size = 'default', className = '' }) {
     ? 'ar'
     : 'en'
 
-  const logoSrc = '/favicon.svg'
+  const logoSrc = '/scout-mark.webp'
 
   const sizeClasses = {
     icon: 'w-8 h-8 sm:w-9 sm:h-9 rounded-full',
-    default: 'h-10 sm:h-11 w-auto',
-    footer: 'h-11 sm:h-12 w-auto',
-    xl: 'h-16 sm:h-20 w-auto',
+    default: 'h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover',
+    footer: 'h-11 w-11 sm:h-12 sm:w-12 rounded-full object-cover',
+    xl: 'h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover',
   }
 
   const cls = sizeClasses[size] || sizeClasses.default

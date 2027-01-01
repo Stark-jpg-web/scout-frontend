@@ -73,8 +73,12 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
   const hold = useRef(null)
   const [shareMenu, setShareMenu] = useState(false)
   const [reporting, setReporting] = useState(false)
+  const [highlightActive, setHighlightActive] = useState(false)
+  const scrolledRef = useRef(false)
   const kind = reply ? 'replies' : 'reviews'
   const targetReply = searchParams.get('reply')
+  const targetId = targetReply || searchParams.get('comment')
+  const isTarget = targetId === comment._id
   const showReplies =
     repliesExpanded ??
     (!reply && searchParams.get('comment') === comment._id && !!targetReply)
@@ -123,12 +127,21 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
       replies.fetchNextPage()
   }, [showReplies, replies, targetReply])
   useEffect(() => {
-    if (reply && targetReply === comment._id) {
-      const node = document.getElementById('comment-' + comment._id)
-      node?.scrollIntoView({ block: 'center' })
-      node?.focus({ preventScroll: true })
+    if (!isTarget) {
+      scrolledRef.current = false
+      return
     }
-  }, [targetReply, reply, comment._id])
+    if (scrolledRef.current) return
+    const node = document.getElementById('comment-' + comment._id)
+    if (!node) return
+    scrolledRef.current = true
+    if (reply) {
+      node.scrollIntoView({ block: 'center' })
+      node.focus({ preventScroll: true })
+    }
+    const raf = window.requestAnimationFrame(() => setHighlightActive(true))
+    return () => window.cancelAnimationFrame(raf)
+  }, [isTarget, reply, comment._id])
   const act = async (task) => {
     if (busy) return
     setBusy(true)
@@ -156,7 +169,7 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
       onPointerUp={() => clearTimeout(hold.current)}
       onPointerCancel={() => clearTimeout(hold.current)}
       onPointerMove={() => clearTimeout(hold.current)}
-      className={`community-comment ${reply ? 'community-reply' : ''} ${[searchParams.get('comment'), targetReply].includes(comment._id) ? 'comment-target' : ''}`}
+      className={`community-comment ${reply ? 'community-reply' : ''} ${highlightActive && isTarget ? 'comment-target' : ''}`}
     >
       {comment.deleted ? (
         <p className="text-muted text-sm">

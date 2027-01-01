@@ -17,7 +17,13 @@ export default function BadgePill({ badge }) {
     >
       <span aria-hidden="true">
         {badge.key === 'scout' ? (
-          <img src="/favicon.svg" alt="" width="18" height="18" />
+          <img
+            src="/scout-mark.webp"
+            alt=""
+            width="18"
+            height="18"
+            className="rounded-full"
+          />
         ) : (
           badge.icon
         )}

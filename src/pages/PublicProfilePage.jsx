@@ -96,7 +96,7 @@ export default function PublicProfilePage() {
                 backgroundPosition: 'center',
                 backgroundSize: 'contain',
                 backgroundRepeat: 'no-repeat',
-                backgroundColor: '#050505',
+                backgroundColor: '#000',
               }
             : backdrop
               ? {

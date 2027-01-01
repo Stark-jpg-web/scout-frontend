@@ -605,7 +605,7 @@ export default function ProfilePage() {
                 backgroundPosition: 'center',
                 backgroundSize: 'contain',
                 backgroundRepeat: 'no-repeat',
-                backgroundColor: '#050505',
+                backgroundColor: '#000',
               }
             : user?.banner?.backdropPath
               ? {
