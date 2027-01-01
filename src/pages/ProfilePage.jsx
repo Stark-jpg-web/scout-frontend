@@ -1,3 +1,6 @@
+import ProfileCollection from '../components/account/ProfileCollection'
+import PrivacyTab from '../components/account/PrivacyTab'
+import SocialPanel from '../components/account/SocialPanel'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -56,6 +59,7 @@ export default function ProfilePage() {
     'favorites',
     'activity',
     'badges',
+    'privacy',
     'preferences',
   ].includes(params.get('tab'))
     ? params.get('tab')
@@ -746,6 +750,7 @@ export default function ProfilePage() {
           ['favorites', L('Favorites', 'المفضلة')],
           ['activity', L('Activity', 'النشاط')],
           ['badges', L('Badges', 'الشارات')],
+          ['privacy', L('Privacy', 'الخصوصية')],
           ['preferences', L('Preferences', 'التفضيلات')],
         ].map(([key, text]) => (
           <button
@@ -767,6 +772,12 @@ export default function ProfilePage() {
           {error}
         </p>
       )}
+      {user && (
+        <SocialPanel id={user._id} ar={i18n.language.startsWith('ar')} />
+      )}
+      {tab === 'privacy' && user && (
+        <PrivacyTab user={user} ar={i18n.language.startsWith('ar')} />
+      )}
       {tab === 'badges' && user && <BadgeCollection user={user} />}
       {['admin', 'owner'].includes(user?.role) && (
         <Link className="profile-button my-4 inline-block" to="/admin">
@@ -774,6 +785,12 @@ export default function ProfilePage() {
         </Link>
       )}
       {(tab === 'overview' || tab === 'favorites') && favoriteRows}
+      {user && (tab === 'overview' || tab === 'favorites') && (
+        <>
+          <ProfileCollection ownerId={user._id} kind="favorites" preview />
+          <ProfileCollection ownerId={user._id} kind="watchlist" preview />
+        </>
+      )}
       {(tab === 'overview' || tab === 'activity') && (
         <section className="profile-section">
           <div className="profile-section-heading">
@@ -788,9 +805,14 @@ export default function ProfilePage() {
                   onChange={(e) => changeActivityPrivacy(e.target.value)}
                 >
                   <option value="public">{L('Public', 'عام')}</option>
-                  <option value="friends">
-                    {L('Friends only', 'الأصدقاء فقط')}
+                  <option value="followers">
+                    {L('Accepted followers', 'المتابعون المقبولون')}
                   </option>
+                  {activityPrivacy === 'friends' && (
+                    <option value="friends">
+                      {L('Legacy Friends — private', 'الأصدقاء سابقاً — خاص')}
+                    </option>
+                  )}
                   <option value="only_me">{L('Only me', 'أنا فقط')}</option>
                 </select>
               </label>
@@ -799,8 +821,8 @@ export default function ProfilePage() {
           {user && activityPrivacy === 'friends' && (
             <p className="text-muted text-xs">
               {L(
-                'Friend lists are coming later; activity is visible on your profile in the meantime.',
-                'قوائم الأصدقاء قادمة لاحقاً؛ يظهر النشاط في ملفك حتى ذلك الحين.'
+                'Your legacy Friends setting stays private. Choose Followers in Privacy to share with accepted followers.',
+                'يبقى إعداد الأصدقاء القديم خاصاً. اختر المتابعين في الخصوصية للمشاركة مع المتابعين المقبولين.'
               )}
             </p>
           )}
@@ -988,9 +1010,17 @@ export default function ProfilePage() {
                       onChange={(e) => change(e.target.value)}
                     >
                       <option value="public">{L('Public', 'عام')}</option>
-                      <option value="friends">
-                        {L('Friends only', 'الأصدقاء فقط')}
+                      <option value="followers">
+                        {L('Accepted followers', 'المتابعون المقبولون')}
                       </option>
+                      {value === 'friends' && (
+                        <option value="friends">
+                          {L(
+                            'Legacy Friends — private',
+                            'الأصدقاء سابقاً — خاص'
+                          )}
+                        </option>
+                      )}
                       <option value="only_me">{L('Only me', 'أنا فقط')}</option>
                     </select>
                   </label>

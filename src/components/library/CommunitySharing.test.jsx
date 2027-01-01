@@ -53,3 +53,44 @@ it('shows identity together and shares a stable comment link', async () => {
   const copied = await navigator.clipboard.readText()
   expect(copied).toContain('/movie/313369?comment=comment1')
 })
+
+it('covers a blocked author rating until the viewer opens it', async () => {
+  const { scoutRequest } = await import('../../services/scoutApi')
+  scoutRequest.mockResolvedValueOnce({
+    data: {
+      comments: [
+        {
+          _id: 'blocked1',
+          blocked: true,
+          content: 'Hidden review',
+          rating: 8,
+          user: {
+            _id: 'blockeduser',
+            username: 'blockedreader',
+            firstName: 'Reader',
+          },
+        },
+      ],
+      page: 1,
+      hasMore: false,
+    },
+  })
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter>
+        <CommunityDiscussion
+          media={{ id: 1, media_type: 'movie', title: 'Film' }}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+  const summary = await screen.findByText(/Blocked user.*blockedreader/)
+  expect(screen.getByText('Hidden review')).not.toBeVisible()
+  await userEvent.click(summary)
+  expect(screen.getByText('Hidden review')).toBeVisible()
+  expect(screen.getByText('★ 8/10')).toBeVisible()
+})

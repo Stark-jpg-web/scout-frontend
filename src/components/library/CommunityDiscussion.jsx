@@ -43,7 +43,22 @@ function SignInPrompt({ ar }) {
   )
 }
 
-function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
+function CommentCard(props) {
+  if (props.comment.blocked)
+    return (
+      <details className="community-spoiler">
+        <summary>
+          {props.ar ? 'مستخدم محظور' : 'Blocked user'} (@
+          {props.comment.user?.username}) ·{' '}
+          {props.ar ? 'إظهار التقييم والتعليق' : 'Reveal rating and comment'}
+        </summary>
+        <CommentBody {...props} />
+      </details>
+    )
+  return <CommentBody {...props} />
+}
+
+function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(comment.content || '')
   const [spoiler, setSpoiler] = useState(!!comment.containsSpoilers)

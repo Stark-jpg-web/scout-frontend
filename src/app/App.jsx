@@ -12,6 +12,9 @@ const CategoryPage = lazy(() => import('../pages/CategoryPage.jsx'))
 const FavoriteGenresPage = lazy(() => import('../pages/FavoriteGenresPage.jsx'))
 const MediaDetailsPage = lazy(() => import('../pages/MediaDetailsPage.jsx'))
 const PublicProfilePage = lazy(() => import('../pages/PublicProfilePage.jsx'))
+const ProfileCollection = lazy(
+  () => import('../components/account/ProfileCollection.jsx')
+)
 const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const PasswordPage = lazy(() => import('../pages/PasswordPage.jsx'))
@@ -34,6 +37,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/u/:username" element={<PublicProfilePage />} />
+            <Route path="/u/:username/:kind" element={<ProfileCollection />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/discover" element={<HomePage />} />
