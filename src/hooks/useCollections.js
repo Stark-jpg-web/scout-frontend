@@ -96,6 +96,26 @@ export function mergeServerLibraryItem(items, serverItem) {
   return found ? next : [...next, serverItem]
 }
 
+export function updateLibraryItemRating(items, media, score) {
+  const list = Array.isArray(items) ? items : []
+  const mediaType = getMediaType(media)
+  const mediaId = Number(media.id)
+  const previous = list.find(
+    (item) => Number(item.mediaId) === mediaId && item.mediaType === mediaType
+  )
+  if (!previous && !score) return list
+  return mergeServerLibraryItem(list, {
+    ...mediaSnapshot(media),
+    mediaId,
+    mediaType,
+    isFavorite: false,
+    isWatchlisted: false,
+    ...previous,
+    userRating: score || null,
+    ratedAt: score ? new Date().toISOString() : null,
+  })
+}
+
 export function restoreLibraryItem(items, media, previousItem) {
   if (!Array.isArray(items) || !media?.id) return items
   const mediaType = media.media_type || getMediaType(media)

@@ -6,6 +6,7 @@ import {
   mergeServerLibraryItem,
   restoreLibraryItem,
   updateLibraryItemFlag,
+  updateLibraryItemRating,
 } from './useCollections'
 import { scoutRequest } from '../services/scoutApi'
 import {
@@ -48,7 +49,8 @@ export function useLibrary(media) {
     mutationFn: ({ path, body, method }) =>
       scoutRequest(path, { body, method }),
     onMutate: async (variables) => {
-      if (!user || !variables?.flag) return null
+      if (!user || (!variables?.flag && variables?.ratingScore === undefined))
+        return null
       const userId = user._id
       const targetKey = libraryKey(userId)
       const cached = queryClient.getQueryData(targetKey)
@@ -60,16 +62,26 @@ export function useLibrary(media) {
       if (!Array.isArray(latest)) return { userId, hasCachedLibrary: false }
       const previousItem = findLibraryItem(latest, variables.media)
       queryClient.setQueryData(targetKey, (current) =>
-        updateLibraryItemFlag(current, {
-          media: variables.media,
-          kind: variables.flag.name,
-          active: variables.active,
-        })
+        variables.ratingScore !== undefined
+          ? updateLibraryItemRating(
+              current,
+              variables.media,
+              variables.ratingScore
+            )
+          : updateLibraryItemFlag(current, {
+              media: variables.media,
+              kind: variables.flag.name,
+              active: variables.active,
+            })
       )
       return { userId, hasCachedLibrary: true, previousItem }
     },
     onError: (_failure, variables, context) => {
-      if (!context?.hasCachedLibrary || !variables?.flag) return
+      if (
+        !context?.hasCachedLibrary ||
+        (!variables?.flag && variables?.ratingScore === undefined)
+      )
+        return
       if (!isCurrentSession(queryClient, context.userId)) return
       queryClient.setQueryData(libraryKey(context.userId), (items) =>
         restoreLibraryItem(items, variables.media, context.previousItem)
@@ -78,7 +90,7 @@ export function useLibrary(media) {
     onSuccess: (data, variables, context) => {
       const userId = context?.userId || user?._id
       if (!userId || !isCurrentSession(queryClient, userId)) return
-      if (variables?.flag) {
+      if (variables?.flag || variables?.ratingScore !== undefined) {
         const serverItem = data?.data?.item
         if (context?.hasCachedLibrary) {
           if (serverItem) {
@@ -86,10 +98,10 @@ export function useLibrary(media) {
               mergeServerLibraryItem(items, serverItem)
             )
           }
-        } else {
+        } else if (variables.flag) {
           queryClient.invalidateQueries({ queryKey: libraryKey(userId) })
         }
-        if (!variables.active) {
+        if (variables.flag && !variables.active) {
           window.dispatchEvent(
             new CustomEvent('scout-library-removed', {
               detail: {
@@ -105,12 +117,49 @@ export function useLibrary(media) {
       queryClient.invalidateQueries({
         queryKey: ['account', userId, 'stats'],
       })
+      if (variables?.ratingScore !== undefined) {
+        const discussionKey = [
+          'discussions',
+          getMediaType(variables.media),
+          variables.media.id,
+        ]
+        const updateComment = (comment) =>
+          comment?.user?._id === userId && !comment.deleted
+            ? { ...comment, rating: variables.ratingScore || null }
+            : comment
+        queryClient.setQueriesData({ queryKey: discussionKey }, (cached) => {
+          if (cached?.pages)
+            return {
+              ...cached,
+              pages: cached.pages.map((page) => ({
+                ...page,
+                comments: page.comments.map(updateComment),
+              })),
+            }
+          return updateComment(cached)
+        })
+        void queryClient.invalidateQueries({
+          queryKey: discussionKey,
+          refetchType: 'none',
+        })
+        if (!context?.hasCachedLibrary)
+          return queryClient.invalidateQueries({ queryKey: libraryKey(userId) })
+      }
     },
   })
 
   const isFavorite = Boolean(favorites[key])
   const isWatchlisted = Boolean(watchlist[key])
-  const rating = ratings[key]?.score || 0
+  const ratingPending =
+    mutation.isPending &&
+    !!user &&
+    mutation.variables?.userId === user._id &&
+    mutation.variables?.ratingScore !== undefined &&
+    mutation.variables.media.id === id &&
+    getMediaType(mutation.variables.media) === mediaType
+  const rating = ratingPending
+    ? mutation.variables.ratingScore
+    : ratings[key]?.score || 0
   const writing = pendingWrites > 0 || mutation.isPending
   const busy = writing
   const status = writing
@@ -142,6 +191,7 @@ export function useLibrary(media) {
     isFavorite,
     isWatchlisted,
     rating,
+    ratingPending,
     busy,
     status,
     error: mutation.error || null,
@@ -162,19 +212,25 @@ export function useLibrary(media) {
       writeFlag('watchlist', !isWatchlisted)
     },
     setRating: (score) => {
-      if (!user) return
+      if (!user || writing || !id) return
       return mutation.mutateAsync({
         path: `/ratings/${id}`,
         method: 'POST',
         body: { ...snapshot, score },
+        media: { ...media, id, media_type: mediaType },
+        ratingScore: score,
+        userId: user._id,
       })
     },
     removeRating: () => {
-      if (!user) return
+      if (!user || writing || !id) return
       return mutation.mutateAsync({
         path: `/ratings/${id}`,
         method: 'DELETE',
         body: { mediaType },
+        media: { ...media, id, media_type: mediaType },
+        ratingScore: 0,
+        userId: user._id,
       })
     },
   }

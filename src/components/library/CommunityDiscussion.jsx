@@ -527,7 +527,8 @@ export default function CommunityDiscussion({
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const { data: user } = useSession()
-  const { rating, setRating, removeRating, busy } = useLibrary(media)
+  const { rating, setRating, removeRating, busy, ratingPending } =
+    useLibrary(media)
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [spoiler, setSpoiler] = useState(false)
@@ -570,6 +571,16 @@ export default function CommunityDiscussion({
     }
   }
   const title = media.title || media.name || ''
+  const changeRating = async (score) => {
+    setError('')
+    try {
+      await (score ? setRating(score) : removeRating())
+    } catch (err) {
+      setError(
+        ar ? 'تعذر حفظ التقييم. تمت استعادة تقييمك السابق.' : err.message
+      )
+    }
+  }
   return (
     <section
       id="reviews"
@@ -616,7 +627,7 @@ export default function CommunityDiscussion({
                     }
                     aria-pressed={score === rating}
                     className={score <= rating ? 'is-filled' : ''}
-                    onClick={() => act(() => setRating(score))}
+                    onClick={() => changeRating(score)}
                   >
                     ★<small>{score}</small>
                   </button>
@@ -626,12 +637,17 @@ export default function CommunityDiscussion({
             {rating > 0 && (
               <button
                 className="profile-text-button mt-2"
-                onClick={() => act(() => removeRating())}
+                onClick={() => changeRating(0)}
               >
                 {ar ? 'مسح التقييم' : 'Clear rating'}
               </button>
             )}
           </fieldset>
+          {ratingPending && (
+            <p className="text-xs text-muted" role="status">
+              {ar ? 'جارٍ حفظ التقييم…' : 'Saving your rating…'}
+            </p>
+          )}
           {mine.isError ? (
             <button className="profile-button" onClick={() => mine.refetch()}>
               {ar ? 'إعادة تحميل مراجعتك' : 'Retry your review'}
