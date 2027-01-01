@@ -370,6 +370,7 @@
     "profileFavoriteAddFailed": "Couldn’t add {{title}} to your profile favorites. Please try again.",
     "profileFavoriteRemoveFailed": "Couldn’t remove {{title}} from your profile favorites. Please try again.",
     "profileAlreadyPicked": "{{title}} is already one of your profile favorites.",
-    "profilePicksFull": "Your profile already has four picks in this category. Remove one to add {{title}}."
+    "profilePicksFull": "Your profile already has four picks in this category. Remove one to add {{title}}.",
+    "badgeUnlocked": "New badge unlocked: {{title}}!"
   }
 }

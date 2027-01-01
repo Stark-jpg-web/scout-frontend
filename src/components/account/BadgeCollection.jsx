@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { accountRequest } from '../../services/accountApi'
 import BadgePill from './BadgePill'
+import { notifyMedia } from '../../utils/notifyMedia'
 
 export default function BadgeCollection({ user }) {
   const { i18n } = useTranslation()
@@ -10,9 +11,15 @@ export default function BadgeCollection({ user }) {
   const query = useQuery({
     queryKey: ['account', user._id, 'badges'],
     queryFn: ({ signal }) =>
-      accountRequest('/me/badges', { method: 'GET', signal }).then(
-        (r) => r.data
-      ),
+      accountRequest('/me/badges', { method: 'GET', signal }).then((r) => {
+        const data = r.data
+        for (const award of data.newlyEarned || []) {
+          const badge = data.catalog.find((item) => item.key === award.key)
+          const name = badge?.name?.[ar ? 'ar' : 'en'] || award.key
+          notifyMedia('badgeUnlocked', { title: name }, 'success', user._id)
+        }
+        return data
+      }),
     staleTime: 30000,
   })
   const equip = useMutation({

@@ -370,6 +370,7 @@
     "profileFavoriteAddFailed": "تعذر إضافة «{{title}}» إلى مفضلات ملفك. حاول مجدداً.",
     "profileFavoriteRemoveFailed": "تعذرت إزالة «{{title}}» من مفضلات ملفك. حاول مجدداً.",
     "profileAlreadyPicked": "«{{title}}» موجود بالفعل ضمن مفضلات ملفك.",
-    "profilePicksFull": "لديك أربعة اختيارات بالفعل في هذه الفئة. أزل أحدها لإضافة «{{title}}»."
+    "profilePicksFull": "لديك أربعة اختيارات بالفعل في هذه الفئة. أزل أحدها لإضافة «{{title}}».",
+    "badgeUnlocked": "تم فتح شارة جديدة: {{title}}!"
   }
 }

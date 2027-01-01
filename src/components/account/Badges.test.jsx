@@ -70,6 +70,35 @@ it('equips only an earned badge using the authenticated endpoint', async () => {
   )
 })
 
+it('notifies when a new badge is unlocked', async () => {
+  const fetch = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      data: {
+        catalog: [badge],
+        earned: [{ key: badge.key }],
+        equipped: null,
+        newlyEarned: [{ key: badge.key }],
+      },
+    }),
+  }))
+  vi.stubGlobal('fetch', fetch)
+  const listener = vi.fn()
+  window.addEventListener('scout-media-notice', listener, { once: true })
+
+  wrap(<BadgeCollection user={{ _id: 'one', firstName: 'Alex' }} />)
+
+  await waitFor(() => expect(listener).toHaveBeenCalled())
+  expect(listener.mock.calls[0][0].detail).toEqual(
+    expect.objectContaining({
+      message: 'badgeUnlocked',
+      title: 'Scout’s Family',
+      userId: 'one',
+    })
+  )
+})
+
 it('removes the Founding 50 promotion when no awards remain', () => {
   client.setQueryData(['early-bird-availability'], {
     active: false,
