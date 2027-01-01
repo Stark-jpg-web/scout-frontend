@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -34,6 +35,7 @@ import MediaCarousel from '../components/media/MediaCarousel.jsx'
 import SeasonEpisodesSection from '../components/media/SeasonEpisodesSection.jsx'
 import ProductionCompaniesSection from '../components/media/ProductionCompaniesSection.jsx'
 import { scrollViewportToTop } from '../utils/scroll.js'
+import { scoutRequest } from '../services/scoutApi'
 
 const VideoModal = lazy(() => import('../components/ui/VideoModal.jsx'))
 
@@ -54,6 +56,17 @@ function MediaDetailsPage() {
     openMediaDetail(navigate, targetMedia, mediaType)
   }
   const [isTrailerOpen, setTrailerOpen] = useState(false)
+  const scoutRatings = useQuery({
+    queryKey: ['discussions', mediaType, id, 'rating-stats'],
+    queryFn: () =>
+      scoutRequest(`/discussions/media/${mediaType}/${id}`).then(
+        (response) => response.data.ratingStats
+      ),
+    enabled: !!mediaType && !!id,
+    staleTime: 30000,
+  })
+  const scoutRating = scoutRatings.data?.average || 0
+  const scoutRatingCount = scoutRatings.data?.count || 0
 
   const title =
     media?.title ||
@@ -219,9 +232,16 @@ function MediaDetailsPage() {
               <Watchlist media={media} />
             </div>
             {/* Rating Badge Top-End Corner */}
-            {media.vote_average !== undefined && (
-              <div className="absolute top-3 end-3 z-10 drop-shadow-lg">
-                <RatingBadge rating={media.vote_average} size="md" />
+            {(media.vote_average !== undefined || scoutRatingCount > 0) && (
+              <div className="absolute top-3 end-3 z-10 drop-shadow-lg flex flex-col items-end gap-1.5">
+                {media.vote_average !== undefined && (
+                  <RatingBadge rating={media.vote_average} size="md" />
+                )}
+                {scoutRatingCount > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-primary text-primary-foreground border border-primary/30 text-xs font-bold shadow-md" title={i18n.language.startsWith('ar') ? 'تقييم مستخدمي Scout' : 'Scout user rating'}>
+                    ★ {scoutRating.toFixed(1)} Scout
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -232,7 +252,18 @@ function MediaDetailsPage() {
           {/* Metadata Badges (Rating, Year, Runtime, MediaType) */}
           <div className="flex flex-wrap items-center gap-2.5">
             {media.vote_average !== undefined && (
-              <RatingBadge rating={media.vote_average} size="md" />
+              <span className="inline-flex items-center gap-1.5" title={i18n.language.startsWith('ar') ? 'التقييم الرسمي' : 'Official rating'}>
+                <span className="text-[10px] font-semibold uppercase text-muted">{i18n.language.startsWith('ar') ? 'رسمي' : 'Official'}</span>
+                <RatingBadge rating={media.vote_average} size="md" />
+              </span>
+            )}
+            {scoutRatingCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30 text-xs font-semibold" title={i18n.language.startsWith('ar') ? 'تقييم مستخدمي Scout' : 'Scout user rating'}>
+                <span>★</span>
+                <span>{scoutRating.toFixed(1)}</span>
+                <span>{i18n.language.startsWith('ar') ? 'Scout' : 'Scout'}</span>
+                <span className="text-[10px] text-primary/70">({scoutRatingCount})</span>
+              </span>
             )}
             {releaseDateStr && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface/80 border border-border/50 text-xs font-mono text-muted">
