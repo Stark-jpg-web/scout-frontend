@@ -39,7 +39,14 @@ export function useSessionSync() {
       }
     }
     window.addEventListener('storage', receive)
-    return () => window.removeEventListener('storage', receive)
+    const expire = () => {
+      void clearSession(client)
+    }
+    window.addEventListener('scout-session-expired', expire)
+    return () => {
+      window.removeEventListener('storage', receive)
+      window.removeEventListener('scout-session-expired', expire)
+    }
   }, [client])
 }
 

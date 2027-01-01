@@ -48,16 +48,34 @@ export default function AccountPrompt() {
     <ProfileDialog title={t('membership.title')} onClose={() => close(true)}>
       <div className="profile-stack">
         <FoundingPromo />
-        <p>{t('membership.' + feature, { defaultValue: t('membership.collection') })}</p>
+        <p>
+          {t('membership.' + feature, {
+            defaultValue: t('membership.collection'),
+          })}
+        </p>
         <ul className="list-disc ps-5 space-y-3 text-sm text-muted">
           <li>{t('membership.library')}</li>
           <li>{t('membership.discuss')}</li>
           <li>{t('membership.profile')}</li>
         </ul>
         <p className="text-sm">{t('membership.free')}</p>
-        <Link className="profile-primary text-center" to={'/signup?returnTo=' + returnTo} onClick={() => close(false)}>{t('membership.join')}</Link>
-        <Link className="profile-text-button text-center" to={'/login?returnTo=' + returnTo} onClick={() => close(false)}>{t('membership.signIn')}</Link>
-        <button className="profile-text-button" onClick={() => close(true)}>{t('membership.later')}</button>
+        <Link
+          className="profile-primary text-center"
+          to={'/signup?returnTo=' + returnTo}
+          onClick={() => close(false)}
+        >
+          {t('membership.join')}
+        </Link>
+        <Link
+          className="profile-text-button text-center"
+          to={'/login?returnTo=' + returnTo}
+          onClick={() => close(false)}
+        >
+          {t('membership.signIn')}
+        </Link>
+        <button className="profile-text-button" onClick={() => close(true)}>
+          {t('membership.later')}
+        </button>
       </div>
     </ProfileDialog>
   )

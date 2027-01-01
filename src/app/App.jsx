@@ -57,7 +57,10 @@ function App() {
             />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<PrivacyPage terms />} />
-            <Route path="/discover/favorite-genres" element={<FavoriteGenresPage />} />
+            <Route
+              path="/discover/favorite-genres"
+              element={<FavoriteGenresPage />}
+            />
             <Route path="/discover/genre/:id" element={<CategoryPage />} />
             <Route path="/discover/:category" element={<CategoryPage />} />
             <Route path="/discover/:id" element={<CategoryPage />} />

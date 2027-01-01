@@ -533,3 +533,5 @@ html[data-reduced-motion='true'] *::after {
     display: none;
   }
 }
+.guest-welcome{position:fixed;inset-inline-end:1rem;bottom:1rem;z-index:45;max-width:min(27rem,calc(100vw - 2rem));padding:1.25rem;border:1px solid var(--color-border,#55463b);border-radius:1rem;background:var(--color-surface,#28211d);box-shadow:0 12px 36px #0003;line-height:1.7}
+.guest-welcome>button{float:inline-end;margin-inline-start:.75rem}.guest-welcome p{font-size:.8rem;margin-block:.5rem;color:var(--color-muted,#b8aba3)}

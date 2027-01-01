@@ -66,7 +66,12 @@ export default function AccountPage() {
     setBusy(true)
     try {
       if (stage === 'email') {
-        await accountRequest('/access', { body: { email, language: i18n.language.startsWith('ar') ? 'ar' : 'en' } })
+        await accountRequest('/access', {
+          body: {
+            email,
+            language: i18n.language.startsWith('ar') ? 'ar' : 'en',
+          },
+        })
         setStage('sent')
       } else if (stage === 'verify') {
         const result = await accountRequest('/access/verify', {

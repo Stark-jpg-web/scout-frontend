@@ -1,10 +1,11 @@
+import { accountRequest } from '../../services/accountApi'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AccountPage from '../AccountPage'
-import { useAccountActions } from '../../hooks/useSession'
+import { useAccountActions, useSession, useSessionSync } from '../../hooks/useSession'
 import PasswordPage from '../PasswordPage'
 import AccountNotice from '../../components/account/AccountNotice'
 import i18n from '../../i18n'
@@ -72,6 +73,25 @@ afterEach(() => {
 })
 
 describe('Scout accounts', () => {
+  it('clears private state immediately when a protected API request reports an expired session', async () => {
+    function Probe() {
+      useSessionSync()
+      const { data } = useSession()
+      return <p>{data?.firstName || 'Guest session'}</p>
+    }
+    handleRequest = () => response(200, { data: { user: { _id: 'member', firstName: 'Alex' } } })
+    mount(<Probe />, '/profile')
+    await screen.findByText('Alex')
+    client.setQueryData(['account', 'member', 'badges'], { private: true })
+    handleRequest = () => response(401, {})
+    await act(async () => {
+      await expect(accountRequest('/me/badge', { method: 'PATCH', body: { badge: null } })).rejects.toThrow()
+    })
+    await waitFor(() => expect(client.getQueryData(['account', 'session'])).toBe(null))
+    expect(client.getQueryData(['account', 'member', 'badges'])).toBeUndefined()
+    expect(screen.getByText('Guest session')).toBeInTheDocument()
+  })
+
   it('takes an existing session straight to Discover even with a return target', async () => {
     handleRequest = () => response(200, { data: { user: { firstName: 'Alex' } } })
     mount(<AccountPage />, '/login?returnTo=/profile')

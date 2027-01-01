@@ -41,7 +41,9 @@ export default function Navbar() {
         ['/profile?tab=favorites', ar ? 'المفضلة' : 'Favorites'],
         ['/profile?tab=activity', ar ? 'النشاط' : 'Activity'],
         ['/profile?tab=badges', ar ? 'الشارات' : 'Badges'],
-        ...(['admin', 'owner'].includes(user.role) ? [['/admin', ar ? 'الإدارة' : 'Administration']] : []),
+        ...(['admin', 'owner'].includes(user.role)
+          ? [['/admin', ar ? 'الإدارة' : 'Administration']]
+          : []),
         ['/profile?tab=preferences', ar ? 'التفضيلات' : 'Preferences'],
         ...(user.username
           ? [

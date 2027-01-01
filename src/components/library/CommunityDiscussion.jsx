@@ -3,7 +3,11 @@ import { requireAccount } from '../../utils/requireAccount'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useSession } from '../../hooks/useSession'
 import useLibrary from '../../hooks/useLibrary'
 import useStore from '../../store/useStore'
@@ -12,10 +16,30 @@ import { scoutRequest } from '../../services/scoutApi'
 import { avatarUrl } from '../../services/profileApi'
 import ProfileDialog from '../account/ProfileDialog'
 
-const reactions = [['like', '👍', 'Helpful', 'مفيد'], ['love', '❤️', 'Love', 'أحببته'], ['funny', '😂', 'Funny', 'مضحك'], ['surprised', '🤯', 'Mind blown', 'مذهل'], ['dislike', '👎', 'Disagree', 'لا أتفق']]
+const reactions = [
+  ['like', '👍', 'Helpful', 'مفيد'],
+  ['love', '❤️', 'Love', 'أحببته'],
+  ['funny', '😂', 'Funny', 'مضحك'],
+  ['surprised', '🤯', 'Mind blown', 'مذهل'],
+  ['dislike', '👎', 'Disagree', 'لا أتفق'],
+]
 
 function SignInPrompt({ ar }) {
-  return <div className="community-account-prompt"><span>{ar ? 'انضم للنقاش. التقييم والرد والتفاعل متاح للأعضاء.' : 'Join the conversation. Sign in to rate, reply and react.'}</span><Link className="profile-primary" to="/signup">{ar ? 'حساب مجاني' : 'Join for free'}</Link><Link className="profile-text-button" to="/login">{ar ? 'تسجيل الدخول' : 'Log in'}</Link></div>
+  return (
+    <div className="community-account-prompt">
+      <span>
+        {ar
+          ? 'انضم للنقاش. التقييم والرد والتفاعل متاح للأعضاء.'
+          : 'Join the conversation. Sign in to rate, reply and react.'}
+      </span>
+      <Link className="profile-primary" to="/signup">
+        {ar ? 'حساب مجاني' : 'Join for free'}
+      </Link>
+      <Link className="profile-text-button" to="/login">
+        {ar ? 'تسجيل الدخول' : 'Log in'}
+      </Link>
+    </div>
+  )
 }
 
 function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
@@ -32,64 +56,474 @@ function CommentCard({ comment, media, user, ar, refresh, reply = false }) {
   const kind = reply ? 'replies' : 'reviews'
   const author = comment.user
   const mine = user && String(user._id) === String(author?._id)
-  const canModerate = user && !mine && ['admin', 'moderator', 'owner'].includes(user.role)
+  const canModerate =
+    user && !mine && ['admin', 'moderator', 'owner'].includes(user.role)
   const moderationLabel = reply
-    ? (ar ? 'حذف الرد' : 'Delete reply')
-    : (ar ? 'حذف التعليق' : 'Delete comment')
-  const name = author?.firstName || author?.username || (ar ? 'عضو Scout' : 'Scout member')
+    ? ar
+      ? 'حذف الرد'
+      : 'Delete reply'
+    : ar
+      ? 'حذف التعليق'
+      : 'Delete comment'
+  const name =
+    author?.firstName || author?.username || (ar ? 'عضو Scout' : 'Scout member')
   const title = media.title || media.name || comment.mediaTitle || ''
-  const replies = useInfiniteQuery({ queryKey: ['discussions', getMediaType(media), media.id, 'replies', comment._id], queryFn: ({ pageParam }) => scoutRequest(`/discussions/reviews/${comment._id}/replies?page=${pageParam}`).then((r) => r.data), initialPageParam: 1, getNextPageParam: (last) => last.hasMore ? last.page + 1 : undefined, enabled: !reply && showReplies })
-  const act = async (task) => { if (busy) return; setBusy(true); setError(''); try { await task(); await refresh() } catch (err) { setError(ar ? 'تعذر إتمام الطلب. حاول مجدداً.' : err.message) } finally { setBusy(false) } }
-  return <article className={`community-comment ${reply ? 'community-reply' : ''}`}>
-    {comment.deleted ? <p className="text-muted text-sm">{comment.removedByModeration
-      ? (ar ? 'أزالت الإدارة هذا التعليق.' : 'Removed by moderation.')
-      : (ar ? 'تم حذف هذا التعليق.' : 'This comment was removed.')}</p> : <>
-      <header className="flex items-start gap-3"><Link to={author?.username ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}` : '#'} className="community-author" aria-label={ar ? `ملف ${name}` : `${name}’s profile`}>{avatarUrl(author?.avatar?.url) ? <img src={avatarUrl(author.avatar.url)} alt="" loading="lazy" /> : <span>{name.slice(0, 1)}</span>}</Link><div className="min-w-0 flex-1"><Link className="font-semibold text-sm hover:text-primary" to={author?.username ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}` : '#'}>{name}</Link><BadgePill badge={author?.badge} />{author?.username && <span className="text-muted text-xs ms-2">@{author.username}</span>}<div className="text-xs text-muted mt-1"><time dateTime={comment.createdAt}>{comment.createdAt ? new Date(comment.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</time>{comment.updatedAt && new Date(comment.updatedAt) - new Date(comment.createdAt) > 1500 && <span> · {ar ? 'معدّل' : 'edited'}</span>}</div></div>{comment.rating > 0 && !reply && <strong className="text-primary text-sm">★ {comment.rating}/10</strong>}</header>
-      {!reply && title && <Link to={`/${getMediaType(media)}/${media.id}`} className="community-media-title">🎬 {title}</Link>}
-      {editing ? <form className="profile-stack" onSubmit={(event) => { event.preventDefault(); act(async () => { await scoutRequest(`/discussions/${kind}/${comment._id}`, { method: 'PATCH', body: { content: text, containsSpoilers: spoiler } }); setEditing(false) }) }}><label className="profile-field">{ar ? 'تعديل التعليق' : 'Edit comment'}<textarea required maxLength="2000" rows="3" value={text} onChange={(e) => setText(e.target.value)} /></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />{ar ? 'يحتوي على حرق' : 'Contains spoilers'}</label><div className="flex gap-2"><button className="profile-primary" disabled={busy}>{ar ? 'حفظ' : 'Save'}</button><button type="button" className="profile-button" onClick={() => setEditing(false)}>{ar ? 'إلغاء' : 'Cancel'}</button></div></form> : comment.containsSpoilers ? <details className="community-spoiler"><summary>⚠ {ar ? 'كشف تعليق يحتوي على حرق' : 'Reveal spoiler comment'}</summary><p>{comment.content}</p></details> : <p className="community-content">{comment.content}</p>}
-      <div className="community-actions"><div className="community-reactions">{reactions.map(([reaction, emoji, en, arabic]) => <button key={reaction} disabled={busy} aria-label={`${ar ? arabic : en} ${comment.reactions?.[reaction] || 0}`} aria-pressed={comment.viewerReaction === reaction} title={!user ? (ar ? 'سجل الدخول للتفاعل' : 'Sign in to react') : ar ? arabic : en} onClick={() => !user ? requireAccount('reaction') : act(() => scoutRequest(`/discussions/${kind}/${comment._id}/reactions`, { method: 'POST', body: { reaction } }))}>{emoji}<span>{comment.reactions?.[reaction] || 0}</span></button>)}</div>{mine && <div className="flex gap-3"><button className="profile-text-button" onClick={() => { setText(comment.content); setSpoiler(!!comment.containsSpoilers); setEditing(!editing) }}>{ar ? 'تعديل' : 'Edit'}</button><button className="community-remove" disabled={busy} onClick={() => setConfirmRemove(!confirmRemove)}>{ar ? 'حذف' : 'Delete'}</button></div>}</div>
-      {canModerate && <details className="mt-2">
-        <summary className="profile-text-button cursor-pointer">{ar ? 'إجراءات الإشراف' : 'Moderation actions'}</summary>
-        <button type="button" className="community-remove" onClick={() => { setError(''); setModerating(true) }}>
-          {moderationLabel}
-        </button>
-      </details>}
-      {canModerate && moderating && <ProfileDialog title={moderationLabel} onClose={() => { if (!busy) { setModerating(false); setError('') } }}>
-        <form className="profile-stack" onSubmit={(event) => {
-          event.preventDefault()
-          const reason = new FormData(event.currentTarget).get('reason').trim()
-          if (!reason) {
-            setError(ar ? 'أدخل سبب الحذف.' : 'Enter a moderation reason.')
-            return
-          }
-          act(async () => {
-            await scoutRequest(`/discussions/${kind}/${comment._id}`, { method: 'DELETE', body: { reason } })
-            setModerating(false)
-          })
-        }}>
-          <blockquote className="text-sm text-muted break-words" dir="auto">{comment.content.slice(0, 160)}</blockquote>
-          {!reply && <p>{ar ? 'ستبقى الردود الحالية متاحة.' : 'Existing replies will remain visible.'}</p>}
-          <label className="profile-field">
-            {ar ? 'سبب الحذف (خاص)' : 'Moderation reason (private)'}
-            <textarea name="reason" required maxLength={500} rows={3} />
-          </label>
-          {error && <p role="alert" className="profile-feedback">{error}</p>}
-          <div className="flex flex-wrap gap-3">
-            <button className="community-remove" disabled={busy}>{moderationLabel}</button>
-            <button type="button" className="profile-button" disabled={busy} onClick={() => { setModerating(false); setError('') }}>
-              {ar ? 'إلغاء' : 'Cancel'}
-            </button>
+  const replies = useInfiniteQuery({
+    queryKey: [
+      'discussions',
+      getMediaType(media),
+      media.id,
+      'replies',
+      comment._id,
+    ],
+    queryFn: ({ pageParam }) =>
+      scoutRequest(
+        `/discussions/reviews/${comment._id}/replies?page=${pageParam}`
+      ).then((r) => r.data),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    enabled: !reply && showReplies,
+  })
+  const act = async (task) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await task()
+      await refresh()
+    } catch (err) {
+      setError(ar ? 'تعذر إتمام الطلب. حاول مجدداً.' : err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <article className={`community-comment ${reply ? 'community-reply' : ''}`}>
+      {comment.deleted ? (
+        <p className="text-muted text-sm">
+          {comment.removedByModeration
+            ? ar
+              ? 'أزالت الإدارة هذا التعليق.'
+              : 'Removed by moderation.'
+            : ar
+              ? 'تم حذف هذا التعليق.'
+              : 'This comment was removed.'}
+        </p>
+      ) : (
+        <>
+          <header className="flex items-start gap-3">
+            <Link
+              to={
+                author?.username
+                  ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}`
+                  : '#'
+              }
+              className="community-author"
+              aria-label={ar ? `ملف ${name}` : `${name}’s profile`}
+            >
+              {avatarUrl(author?.avatar?.url) ? (
+                <img src={avatarUrl(author.avatar.url)} alt="" loading="lazy" />
+              ) : (
+                <span>{name.slice(0, 1)}</span>
+              )}
+            </Link>
+            <div className="min-w-0 flex-1">
+              <Link
+                className="font-semibold text-sm hover:text-primary"
+                to={
+                  author?.username
+                    ? `/u/${encodeURIComponent(/^[a-z0-9_]{3,30}$/.test(author.username) ? author.username : author._id)}`
+                    : '#'
+                }
+              >
+                {name}
+              </Link>
+              <BadgePill badge={author?.badge} />
+              {author?.username && (
+                <span className="text-muted text-xs ms-2">
+                  @{author.username}
+                </span>
+              )}
+              <div className="text-xs text-muted mt-1">
+                <time dateTime={comment.createdAt}>
+                  {comment.createdAt
+                    ? new Date(comment.createdAt).toLocaleString(
+                        ar ? 'ar-EG' : 'en-US',
+                        { dateStyle: 'medium', timeStyle: 'short' }
+                      )
+                    : ''}
+                </time>
+                {comment.updatedAt &&
+                  new Date(comment.updatedAt) - new Date(comment.createdAt) >
+                    1500 && <span> · {ar ? 'معدّل' : 'edited'}</span>}
+              </div>
+            </div>
+            {comment.rating > 0 && !reply && (
+              <strong className="text-primary text-sm">
+                ★ {comment.rating}/10
+              </strong>
+            )}
+          </header>
+          {!reply && title && (
+            <Link
+              to={`/${getMediaType(media)}/${media.id}`}
+              className="community-media-title"
+            >
+              🎬 {title}
+            </Link>
+          )}
+          {editing ? (
+            <form
+              className="profile-stack"
+              onSubmit={(event) => {
+                event.preventDefault()
+                act(async () => {
+                  await scoutRequest(`/discussions/${kind}/${comment._id}`, {
+                    method: 'PATCH',
+                    body: { content: text, containsSpoilers: spoiler },
+                  })
+                  setEditing(false)
+                })
+              }}
+            >
+              <label className="profile-field">
+                {ar ? 'تعديل التعليق' : 'Edit comment'}
+                <textarea
+                  required
+                  maxLength="2000"
+                  rows="3"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={spoiler}
+                  onChange={(e) => setSpoiler(e.target.checked)}
+                />
+                {ar ? 'يحتوي على حرق' : 'Contains spoilers'}
+              </label>
+              <div className="flex gap-2">
+                <button className="profile-primary" disabled={busy}>
+                  {ar ? 'حفظ' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="profile-button"
+                  onClick={() => setEditing(false)}
+                >
+                  {ar ? 'إلغاء' : 'Cancel'}
+                </button>
+              </div>
+            </form>
+          ) : comment.containsSpoilers ? (
+            <details className="community-spoiler">
+              <summary>
+                ⚠ {ar ? 'كشف تعليق يحتوي على حرق' : 'Reveal spoiler comment'}
+              </summary>
+              <p>{comment.content}</p>
+            </details>
+          ) : (
+            <p className="community-content">{comment.content}</p>
+          )}
+          <div className="community-actions">
+            <div className="community-reactions">
+              {reactions.map(([reaction, emoji, en, arabic]) => (
+                <button
+                  key={reaction}
+                  disabled={busy}
+                  aria-label={`${ar ? arabic : en} ${comment.reactions?.[reaction] || 0}`}
+                  aria-pressed={comment.viewerReaction === reaction}
+                  title={
+                    !user
+                      ? ar
+                        ? 'سجل الدخول للتفاعل'
+                        : 'Sign in to react'
+                      : ar
+                        ? arabic
+                        : en
+                  }
+                  onClick={() =>
+                    !user
+                      ? requireAccount('reaction')
+                      : act(() =>
+                          scoutRequest(
+                            `/discussions/${kind}/${comment._id}/reactions`,
+                            { method: 'POST', body: { reaction } }
+                          )
+                        )
+                  }
+                >
+                  {emoji}
+                  <span>{comment.reactions?.[reaction] || 0}</span>
+                </button>
+              ))}
+            </div>
+            {mine && (
+              <div className="flex gap-3">
+                <button
+                  className="profile-text-button"
+                  onClick={() => {
+                    setText(comment.content)
+                    setSpoiler(!!comment.containsSpoilers)
+                    setEditing(!editing)
+                  }}
+                >
+                  {ar ? 'تعديل' : 'Edit'}
+                </button>
+                <button
+                  className="community-remove"
+                  disabled={busy}
+                  onClick={() => setConfirmRemove(!confirmRemove)}
+                >
+                  {ar ? 'حذف' : 'Delete'}
+                </button>
+              </div>
+            )}
           </div>
-        </form>
-      </ProfileDialog>}
-      {confirmRemove && <div className="community-confirm"><span>{ar ? 'حذف التعليق؟ ستبقى الردود متاحة.' : 'Remove this comment? Replies will stay available.'}</span><button disabled={busy} className="community-remove" onClick={() => act(async () => { await scoutRequest(`/discussions/${kind}/${comment._id}`, { method: 'DELETE' }); setConfirmRemove(false) })}>{ar ? 'تأكيد الحذف' : 'Confirm removal'}</button><button className="profile-button" onClick={() => setConfirmRemove(false)}>{ar ? 'إلغاء' : 'Cancel'}</button></div>}
-    </>}
-    {!reply && <><button className="profile-text-button mt-3" aria-expanded={showReplies} onClick={() => setShowReplies(!showReplies)}>↳ {showReplies ? (ar ? 'إخفاء الردود' : 'Hide replies') : `${ar ? 'الردود' : 'Replies'} (${comment.replyCount || 0})`}</button>{showReplies && <div className="community-thread">{replies.isPending && <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>}{replies.isError && <button className="profile-button" onClick={() => replies.refetch()}>{ar ? 'إعادة المحاولة' : 'Retry replies'}</button>}{replies.data?.pages.flatMap((page) => page.comments).map((item) => <CommentCard key={item._id} comment={item} media={media} user={user} ar={ar} refresh={refresh} reply />)}{replies.hasNextPage && <button className="profile-button" disabled={replies.isFetchingNextPage} onClick={() => replies.fetchNextPage()}>{ar ? 'المزيد من الردود' : 'More replies'}</button>}{!user ? <SignInPrompt ar={ar} /> : !comment.deleted && <form className="profile-stack" onSubmit={(e) => { e.preventDefault(); act(async () => { await scoutRequest(`/discussions/reviews/${comment._id}/replies`, { method: 'POST', body: { content: replyText, containsSpoilers: replySpoiler } }); setReplyText(''); setReplySpoiler(false) }) }}><label className="profile-field">{ar ? `رد على ${name}` : `Reply to ${name}`}<textarea required maxLength="2000" rows="2" value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={ar ? 'أضف فكرتك…' : 'Add your take…'} /></label><div className="flex flex-wrap justify-between gap-3 items-center"><label className="text-xs flex gap-2 items-center"><input type="checkbox" checked={replySpoiler} onChange={(e) => setReplySpoiler(e.target.checked)} />{ar ? 'يحتوي على حرق' : 'Contains spoilers'}</label><button className="profile-primary" disabled={busy || !replyText.trim()}>{ar ? 'إرسال الرد' : 'Send reply'} ↗</button></div></form>}</div>}</>}
-    {error && !moderating && <p role="alert" className="profile-feedback">{error}</p>}
-  </article>
+          {canModerate && (
+            <details className="mt-2">
+              <summary className="profile-text-button cursor-pointer">
+                {ar ? 'إجراءات الإشراف' : 'Moderation actions'}
+              </summary>
+              <button
+                type="button"
+                className="community-remove"
+                onClick={() => {
+                  setError('')
+                  setModerating(true)
+                }}
+              >
+                {moderationLabel}
+              </button>
+            </details>
+          )}
+          {canModerate && moderating && (
+            <ProfileDialog
+              title={moderationLabel}
+              onClose={() => {
+                if (!busy) {
+                  setModerating(false)
+                  setError('')
+                }
+              }}
+            >
+              <form
+                className="profile-stack"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const reason = new FormData(event.currentTarget)
+                    .get('reason')
+                    .trim()
+                  if (!reason) {
+                    setError(
+                      ar ? 'أدخل سبب الحذف.' : 'Enter a moderation reason.'
+                    )
+                    return
+                  }
+                  act(async () => {
+                    await scoutRequest(`/discussions/${kind}/${comment._id}`, {
+                      method: 'DELETE',
+                      body: { reason },
+                    })
+                    setModerating(false)
+                  })
+                }}
+              >
+                <blockquote
+                  className="text-sm text-muted break-words"
+                  dir="auto"
+                >
+                  {comment.content.slice(0, 160)}
+                </blockquote>
+                {!reply && (
+                  <p>
+                    {ar
+                      ? 'ستبقى الردود الحالية متاحة.'
+                      : 'Existing replies will remain visible.'}
+                  </p>
+                )}
+                <label className="profile-field">
+                  {ar ? 'سبب الحذف (خاص)' : 'Moderation reason (private)'}
+                  <textarea name="reason" required maxLength={500} rows={3} />
+                </label>
+                {error && (
+                  <p role="alert" className="profile-feedback">
+                    {error}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-3">
+                  <button className="community-remove" disabled={busy}>
+                    {moderationLabel}
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-button"
+                    disabled={busy}
+                    onClick={() => {
+                      setModerating(false)
+                      setError('')
+                    }}
+                  >
+                    {ar ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </form>
+            </ProfileDialog>
+          )}
+          {confirmRemove && (
+            <div className="community-confirm">
+              <span>
+                {ar
+                  ? 'حذف التعليق؟ ستبقى الردود متاحة.'
+                  : 'Remove this comment? Replies will stay available.'}
+              </span>
+              <button
+                disabled={busy}
+                className="community-remove"
+                onClick={() =>
+                  act(async () => {
+                    await scoutRequest(`/discussions/${kind}/${comment._id}`, {
+                      method: 'DELETE',
+                    })
+                    setConfirmRemove(false)
+                  })
+                }
+              >
+                {ar ? 'تأكيد الحذف' : 'Confirm removal'}
+              </button>
+              <button
+                className="profile-button"
+                onClick={() => setConfirmRemove(false)}
+              >
+                {ar ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {!reply && (
+        <>
+          <button
+            className="profile-text-button mt-3"
+            aria-expanded={showReplies}
+            onClick={() => setShowReplies(!showReplies)}
+          >
+            ↳{' '}
+            {showReplies
+              ? ar
+                ? 'إخفاء الردود'
+                : 'Hide replies'
+              : `${ar ? 'الردود' : 'Replies'} (${comment.replyCount || 0})`}
+          </button>
+          {showReplies && (
+            <div className="community-thread">
+              {replies.isPending && (
+                <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
+              )}
+              {replies.isError && (
+                <button
+                  className="profile-button"
+                  onClick={() => replies.refetch()}
+                >
+                  {ar ? 'إعادة المحاولة' : 'Retry replies'}
+                </button>
+              )}
+              {replies.data?.pages
+                .flatMap((page) => page.comments)
+                .map((item) => (
+                  <CommentCard
+                    key={item._id}
+                    comment={item}
+                    media={media}
+                    user={user}
+                    ar={ar}
+                    refresh={refresh}
+                    reply
+                  />
+                ))}
+              {replies.hasNextPage && (
+                <button
+                  className="profile-button"
+                  disabled={replies.isFetchingNextPage}
+                  onClick={() => replies.fetchNextPage()}
+                >
+                  {ar ? 'المزيد من الردود' : 'More replies'}
+                </button>
+              )}
+              {!user ? (
+                <SignInPrompt ar={ar} />
+              ) : (
+                !comment.deleted && (
+                  <form
+                    className="profile-stack"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      act(async () => {
+                        await scoutRequest(
+                          `/discussions/reviews/${comment._id}/replies`,
+                          {
+                            method: 'POST',
+                            body: {
+                              content: replyText,
+                              containsSpoilers: replySpoiler,
+                            },
+                          }
+                        )
+                        setReplyText('')
+                        setReplySpoiler(false)
+                      })
+                    }}
+                  >
+                    <label className="profile-field">
+                      {ar ? `رد على ${name}` : `Reply to ${name}`}
+                      <textarea
+                        required
+                        maxLength="2000"
+                        rows="2"
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder={ar ? 'أضف فكرتك…' : 'Add your take…'}
+                      />
+                    </label>
+                    <div className="flex flex-wrap justify-between gap-3 items-center">
+                      <label className="text-xs flex gap-2 items-center">
+                        <input
+                          type="checkbox"
+                          checked={replySpoiler}
+                          onChange={(e) => setReplySpoiler(e.target.checked)}
+                        />
+                        {ar ? 'يحتوي على حرق' : 'Contains spoilers'}
+                      </label>
+                      <button
+                        className="profile-primary"
+                        disabled={busy || !replyText.trim()}
+                      >
+                        {ar ? 'إرسال الرد' : 'Send reply'} ↗
+                      </button>
+                    </div>
+                  </form>
+                )
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {error && !moderating && (
+        <p role="alert" className="profile-feedback">
+          {error}
+        </p>
+      )}
+    </article>
+  )
 }
 
-export default function CommunityDiscussion({ media, className = '', showLabel = true }) {
+export default function CommunityDiscussion({
+  media,
+  className = '',
+  showLabel = true,
+}) {
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const { data: user } = useSession()
@@ -104,20 +538,272 @@ export default function CommunityDiscussion({ media, className = '', showLabel =
   const type = getMediaType(media)
   const key = ['discussions', type, media.id]
   const root = `/discussions/media/${type}/${media.id}`
-  const threads = useInfiniteQuery({ queryKey: [...key, 'threads', user?._id || 'guest'], queryFn: ({ pageParam }) => scoutRequest(`${root}?page=${pageParam}`).then((r) => r.data), initialPageParam: 1, getNextPageParam: (last) => last.hasMore ? last.page + 1 : undefined })
-  const mine = useQuery({ queryKey: [...key, 'mine', user?._id], queryFn: () => scoutRequest(`${root}/mine`).then((r) => r.data.comment), enabled: !!user })
-  const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: key }), queryClient.invalidateQueries({ queryKey: ['account', user?._id] })]) }
-  const act = async (task) => { if (saving) return; setSaving(true); setError(''); try { await task(); await refresh() } catch (err) { setError(ar ? 'تعذر الحفظ. حاول مجدداً.' : err.message) } finally { setSaving(false) } }
+  const threads = useInfiniteQuery({
+    queryKey: [...key, 'threads', user?._id || 'guest'],
+    queryFn: ({ pageParam }) =>
+      scoutRequest(`${root}?page=${pageParam}`).then((r) => r.data),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  })
+  const mine = useQuery({
+    queryKey: [...key, 'mine', user?._id],
+    queryFn: () => scoutRequest(`${root}/mine`).then((r) => r.data.comment),
+    enabled: !!user,
+  })
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: ['account', user?._id] }),
+    ])
+  }
+  const act = async (task) => {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      await task()
+      await refresh()
+    } catch (err) {
+      setError(ar ? 'تعذر الحفظ. حاول مجدداً.' : err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
   const title = media.title || media.name || ''
-  return <section id="reviews" className={`community-panel ${className}`} aria-label={ar ? 'النقاش والمراجعات' : 'Discussion and reviews'}>
-    {showLabel && <header className="flex justify-between items-start gap-4"><div><h2 className="text-lg font-semibold">🍿 {ar ? 'لنسمع رأيك' : 'Roll the conversation'}</h2><p className="text-muted text-sm mt-2">{ar ? 'شارك رأيك، واترك مساحة لآراء الآخرين.' : 'Share your take. Leave room for someone else’s.'}</p></div><span className="text-primary font-semibold">{rating > 0 ? `★ ${rating}/10` : '☆'}</span></header>}
-    {!user ? <SignInPrompt ar={ar} /> : <>
-      <fieldset disabled={busy || saving} className="community-rating"><legend className="text-sm mb-3">{ar ? 'تقييمك' : 'Your rating'}</legend><div className="flex gap-1 flex-wrap" role="group" aria-label={ar ? 'التقييم من 1 إلى 10' : 'Rating from 1 to 10'}>{Array.from({ length: 10 }, (_, index) => index + 1).map((score) => <button key={score} type="button" aria-label={ar ? `تقييم ${score} من 10` : `Rate ${score} out of 10`} aria-pressed={score === rating} className={score <= rating ? 'is-filled' : ''} onClick={() => act(() => setRating(score))}>★<small>{score}</small></button>)}</div>{rating > 0 && <button className="profile-text-button mt-2" onClick={() => act(() => removeRating())}>{ar ? 'مسح التقييم' : 'Clear rating'}</button>}</fieldset>
-      {mine.isError ? <button className="profile-button" onClick={() => mine.refetch()}>{ar ? 'إعادة تحميل مراجعتك' : 'Retry your review'}</button> : mine.data && !editing ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted">{ar ? 'رأيك جزء من النقاش أدناه.' : 'Your take is part of the discussion below.'}</p><button className="profile-button" onClick={() => { setText(mine.data.content); setSpoiler(!!mine.data.containsSpoilers); setEditing(true) }}>{ar ? 'تعديل مراجعتي' : 'Edit my review'}</button></div> : <form className="profile-stack" onSubmit={(e) => { e.preventDefault(); act(async () => { await scoutRequest(root, { method: 'PUT', body: { content: text, containsSpoilers: spoiler, rating, title, poster_path: media.poster_path, genre_ids: media.genre_ids || media.genres?.map((g) => g.id) } }); setText(''); setEditing(false) }) }}>
-        <label className="profile-field">{ar ? `مراجعتك لـ ${title}` : `Your take on ${title}`}<textarea required rows="4" maxLength="2000" value={text} onChange={(e) => setText(e.target.value)} placeholder={ar ? 'مشهد لا تنساه؟ نهاية أدهشتك؟ بدون حرق غير معلن…' : 'A scene that stayed with you? An ending that surprised you? Keep unmarked spoilers out…'} /><span className="text-muted text-xs">{text.length}/2000</span></label><div className="flex flex-wrap gap-2">{['🍿', '🎬', '❤️', '🤯', '👏'].map((emoji) => <button type="button" key={emoji} className="community-emoji" aria-label={ar ? `إضافة ${emoji}` : `Add ${emoji}`} onClick={() => setText((value) => `${value}${emoji}`.slice(0, 2000))}>{emoji}</button>)}</div><label className="text-sm flex items-center gap-2"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />{ar ? 'يحتوي على حرق للأحداث' : 'Contains spoilers'}</label><div className="flex gap-3 flex-wrap"><button className="profile-primary" disabled={saving || busy || mine.isPending || !text.trim() || !rating}>{ar ? 'نشر المراجعة' : 'Publish review'} ↗</button>{editing && <button type="button" className="profile-button" onClick={() => { setEditing(false); setText('') }}>{ar ? 'إلغاء' : 'Cancel'}</button>}{draft?.comment && !text && <button type="button" className="profile-button" onClick={() => setText(draft.comment.slice(0, 2000))}>{ar ? 'استخدام مسودتي السابقة' : 'Use my previous browser draft'}</button>}</div>{!rating && <p className="text-xs text-muted">{ar ? 'اختر تقييماً لإرفاقه بمراجعتك.' : 'Choose a rating to go with your review.'}</p>}
-      </form>}
-    </>}
-    {error && <p role="alert" className="profile-feedback">{error}</p>}
-    <div className="community-discussion"><h3 className="font-semibold">{ar ? 'أحدث الآراء' : 'Fresh takes'}</h3>{threads.isPending && <p role="status">{ar ? 'جارٍ تحميل النقاش…' : 'Loading the conversation…'}</p>}{threads.isError && <button className="profile-button" onClick={() => threads.refetch()}>{ar ? 'إعادة تحميل النقاش' : 'Retry discussion'}</button>}{threads.data?.pages.flatMap((page) => page.comments).map((comment) => <CommentCard key={comment._id} comment={comment} media={media} user={user} ar={ar} refresh={refresh} />)}{threads.data?.pages[0]?.comments.length === 0 && <div className="community-empty">✧ {ar ? 'كن أول من يبدأ النقاش.' : 'The first take could be yours.'}</div>}{threads.hasNextPage && <button className="profile-button" disabled={threads.isFetchingNextPage} onClick={() => threads.fetchNextPage()}>{ar ? 'المزيد من الآراء' : 'More takes'}</button>}</div>
-  </section>
+  return (
+    <section
+      id="reviews"
+      className={`community-panel ${className}`}
+      aria-label={ar ? 'النقاش والمراجعات' : 'Discussion and reviews'}
+    >
+      {showLabel && (
+        <header className="flex justify-between items-start gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">
+              🍿 {ar ? 'لنسمع رأيك' : 'Roll the conversation'}
+            </h2>
+            <p className="text-muted text-sm mt-2">
+              {ar
+                ? 'شارك رأيك، واترك مساحة لآراء الآخرين.'
+                : 'Share your take. Leave room for someone else’s.'}
+            </p>
+          </div>
+          <span className="text-primary font-semibold">
+            {rating > 0 ? `★ ${rating}/10` : '☆'}
+          </span>
+        </header>
+      )}
+      {!user ? (
+        <SignInPrompt ar={ar} />
+      ) : (
+        <>
+          <fieldset disabled={busy || saving} className="community-rating">
+            <legend className="text-sm mb-3">
+              {ar ? 'تقييمك' : 'Your rating'}
+            </legend>
+            <div
+              className="flex gap-1 flex-wrap"
+              role="group"
+              aria-label={ar ? 'التقييم من 1 إلى 10' : 'Rating from 1 to 10'}
+            >
+              {Array.from({ length: 10 }, (_, index) => index + 1).map(
+                (score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    aria-label={
+                      ar ? `تقييم ${score} من 10` : `Rate ${score} out of 10`
+                    }
+                    aria-pressed={score === rating}
+                    className={score <= rating ? 'is-filled' : ''}
+                    onClick={() => act(() => setRating(score))}
+                  >
+                    ★<small>{score}</small>
+                  </button>
+                )
+              )}
+            </div>
+            {rating > 0 && (
+              <button
+                className="profile-text-button mt-2"
+                onClick={() => act(() => removeRating())}
+              >
+                {ar ? 'مسح التقييم' : 'Clear rating'}
+              </button>
+            )}
+          </fieldset>
+          {mine.isError ? (
+            <button className="profile-button" onClick={() => mine.refetch()}>
+              {ar ? 'إعادة تحميل مراجعتك' : 'Retry your review'}
+            </button>
+          ) : mine.data && !editing ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">
+                {ar
+                  ? 'رأيك جزء من النقاش أدناه.'
+                  : 'Your take is part of the discussion below.'}
+              </p>
+              <button
+                className="profile-button"
+                onClick={() => {
+                  setText(mine.data.content)
+                  setSpoiler(!!mine.data.containsSpoilers)
+                  setEditing(true)
+                }}
+              >
+                {ar ? 'تعديل مراجعتي' : 'Edit my review'}
+              </button>
+            </div>
+          ) : (
+            <form
+              className="profile-stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                act(async () => {
+                  await scoutRequest(root, {
+                    method: 'PUT',
+                    body: {
+                      content: text,
+                      containsSpoilers: spoiler,
+                      rating,
+                      title,
+                      poster_path: media.poster_path,
+                      genre_ids:
+                        media.genre_ids || media.genres?.map((g) => g.id),
+                    },
+                  })
+                  setText('')
+                  setEditing(false)
+                })
+              }}
+            >
+              <label className="profile-field">
+                {ar ? `مراجعتك لـ ${title}` : `Your take on ${title}`}
+                <textarea
+                  required
+                  rows="4"
+                  maxLength="2000"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={
+                    ar
+                      ? 'مشهد لا تنساه؟ نهاية أدهشتك؟ بدون حرق غير معلن…'
+                      : 'A scene that stayed with you? An ending that surprised you? Keep unmarked spoilers out…'
+                  }
+                />
+                <span className="text-muted text-xs">{text.length}/2000</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {['🍿', '🎬', '❤️', '🤯', '👏'].map((emoji) => (
+                  <button
+                    type="button"
+                    key={emoji}
+                    className="community-emoji"
+                    aria-label={ar ? `إضافة ${emoji}` : `Add ${emoji}`}
+                    onClick={() =>
+                      setText((value) => `${value}${emoji}`.slice(0, 2000))
+                    }
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+              <label className="text-sm flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={spoiler}
+                  onChange={(e) => setSpoiler(e.target.checked)}
+                />
+                {ar ? 'يحتوي على حرق للأحداث' : 'Contains spoilers'}
+              </label>
+              <div className="flex gap-3 flex-wrap">
+                <button
+                  className="profile-primary"
+                  disabled={
+                    saving || busy || mine.isPending || !text.trim() || !rating
+                  }
+                >
+                  {ar ? 'نشر المراجعة' : 'Publish review'} ↗
+                </button>
+                {editing && (
+                  <button
+                    type="button"
+                    className="profile-button"
+                    onClick={() => {
+                      setEditing(false)
+                      setText('')
+                    }}
+                  >
+                    {ar ? 'إلغاء' : 'Cancel'}
+                  </button>
+                )}
+                {draft?.comment && !text && (
+                  <button
+                    type="button"
+                    className="profile-button"
+                    onClick={() => setText(draft.comment.slice(0, 2000))}
+                  >
+                    {ar
+                      ? 'استخدام مسودتي السابقة'
+                      : 'Use my previous browser draft'}
+                  </button>
+                )}
+              </div>
+              {!rating && (
+                <p className="text-xs text-muted">
+                  {ar
+                    ? 'اختر تقييماً لإرفاقه بمراجعتك.'
+                    : 'Choose a rating to go with your review.'}
+                </p>
+              )}
+            </form>
+          )}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="profile-feedback">
+          {error}
+        </p>
+      )}
+      <div className="community-discussion">
+        <h3 className="font-semibold">{ar ? 'أحدث الآراء' : 'Fresh takes'}</h3>
+        {threads.isPending && (
+          <p role="status">
+            {ar ? 'جارٍ تحميل النقاش…' : 'Loading the conversation…'}
+          </p>
+        )}
+        {threads.isError && (
+          <button className="profile-button" onClick={() => threads.refetch()}>
+            {ar ? 'إعادة تحميل النقاش' : 'Retry discussion'}
+          </button>
+        )}
+        {threads.data?.pages
+          .flatMap((page) => page.comments)
+          .map((comment) => (
+            <CommentCard
+              key={comment._id}
+              comment={comment}
+              media={media}
+              user={user}
+              ar={ar}
+              refresh={refresh}
+            />
+          ))}
+        {threads.data?.pages[0]?.comments.length === 0 && (
+          <div className="community-empty">
+            ✧ {ar ? 'كن أول من يبدأ النقاش.' : 'The first take could be yours.'}
+          </div>
+        )}
+        {threads.hasNextPage && (
+          <button
+            className="profile-button"
+            disabled={threads.isFetchingNextPage}
+            onClick={() => threads.fetchNextPage()}
+          >
+            {ar ? 'المزيد من الآراء' : 'More takes'}
+          </button>
+        )}
+      </div>
+    </section>
+  )
 }

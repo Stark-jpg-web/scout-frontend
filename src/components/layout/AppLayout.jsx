@@ -8,6 +8,7 @@ import useStore from '../../store/useStore'
 import { useEffect } from 'react'
 import Footer from './Footer'
 import AccountPrompt from '../account/AccountPrompt'
+import GuestWelcome from '../account/GuestWelcome'
 import ScrollViewport from '../ui/ScrollViewport'
 import LibraryUndoToast from '../library/LibraryUndoToast'
 
@@ -45,6 +46,7 @@ function AppLayout() {
     <div className="h-screen w-full bg-background text-foreground flex flex-col overflow-hidden">
       <Navbar />
       <AccountPrompt />
+      <GuestWelcome />
       <LibraryUndoToast />
       <ScrollViewport className="flex-1">
         <div className="min-h-full flex flex-col justify-between">

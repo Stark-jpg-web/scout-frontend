@@ -13,7 +13,8 @@ export default function AdminDeleteAccount({ user, ar }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const path = `/${user._id}`
-  const eligibleViewer = ['admin', 'owner'].includes(session?.role) && session._id !== user._id
+  const eligibleViewer =
+    ['admin', 'owner'].includes(session?.role) && session._id !== user._id
   const eligibility = useQuery({
     queryKey: ['admin-account-deletion', session?._id, user._id],
     queryFn: ({ signal }) =>
@@ -45,44 +46,85 @@ export default function AdminDeleteAccount({ user, ar }) {
       navigate('/admin', { replace: true })
       void queryClient.invalidateQueries({ queryKey: ['account', 'admin'] })
       void queryClient.invalidateQueries({ queryKey: ['public-profile'] })
-      void queryClient.invalidateQueries({ queryKey: ['admin-account-deletion'] })
+      void queryClient.invalidateQueries({
+        queryKey: ['admin-account-deletion'],
+      })
     } catch (err) {
       formElement.elements.namedItem('password').value = ''
-      setError(ar ? 'تعذر حذف الحساب. تحقق من البيانات وحاول مجدداً.' : err.message)
+      setError(
+        ar ? 'تعذر حذف الحساب. تحقق من البيانات وحاول مجدداً.' : err.message
+      )
     } finally {
       setBusy(false)
     }
   }
 
-  return <>
-    <button type="button" className="profile-button text-red-500" onClick={() => { setError(''); setOpen(true) }}>
-      {label}
-    </button>
-    {open && <ProfileDialog title={label} onClose={() => { if (!busy) setOpen(false) }}>
-      <form className="profile-stack" onSubmit={remove}>
-        <p>{ar
-          ? `سيتم تعطيل حساب @${user.username} وإخفاء ملفه العام وإيقاف وصوله إلى Scout.`
-          : `Deleting @${user.username} disables sign-in and hides their public profile. The account can be restored for 30 days before personal data is purged.`}</p>
-        <label className="profile-field">
-          {ar ? 'سبب الحذف' : 'Deletion reason'}
-          <textarea name="reason" required maxLength={500} rows={3} />
-        </label>
-        <label className="profile-field">
-          {ar ? `اكتب ${user.username} للتأكيد` : `Type ${user.username} to confirm`}
-          <input name="username" required autoComplete="off" />
-        </label>
-        <label className="profile-field">
-          {ar ? 'كلمة مرورك الحالية' : 'Your current password'}
-          <input type="password" name="password" required maxLength={256} autoComplete="current-password" />
-        </label>
-        {error && <p role="alert" className="profile-feedback">{error}</p>}
-        <div className="flex flex-wrap gap-3">
-          <button className="profile-button text-red-500" disabled={busy}>{label}</button>
-          <button type="button" className="profile-button" disabled={busy} onClick={() => setOpen(false)}>
-            {ar ? 'إلغاء' : 'Cancel'}
-          </button>
-        </div>
-      </form>
-    </ProfileDialog>}
-  </>
+  return (
+    <>
+      <button
+        type="button"
+        className="profile-button text-red-500"
+        onClick={() => {
+          setError('')
+          setOpen(true)
+        }}
+      >
+        {label}
+      </button>
+      {open && (
+        <ProfileDialog
+          title={label}
+          onClose={() => {
+            if (!busy) setOpen(false)
+          }}
+        >
+          <form className="profile-stack" onSubmit={remove}>
+            <p>
+              {ar
+                ? `سيتم تعطيل حساب @${user.username} وإخفاء ملفه العام وإيقاف وصوله إلى Scout.`
+                : `Deleting @${user.username} disables sign-in and hides their public profile. The account can be restored for 30 days before personal data is purged.`}
+            </p>
+            <label className="profile-field">
+              {ar ? 'سبب الحذف' : 'Deletion reason'}
+              <textarea name="reason" required maxLength={500} rows={3} />
+            </label>
+            <label className="profile-field">
+              {ar
+                ? `اكتب ${user.username} للتأكيد`
+                : `Type ${user.username} to confirm`}
+              <input name="username" required autoComplete="off" />
+            </label>
+            <label className="profile-field">
+              {ar ? 'كلمة مرورك الحالية' : 'Your current password'}
+              <input
+                type="password"
+                name="password"
+                required
+                maxLength={256}
+                autoComplete="current-password"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="profile-feedback">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button className="profile-button text-red-500" disabled={busy}>
+                {label}
+              </button>
+              <button
+                type="button"
+                className="profile-button"
+                disabled={busy}
+                onClick={() => setOpen(false)}
+              >
+                {ar ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          </form>
+        </ProfileDialog>
+      )}
+    </>
+  )
 }

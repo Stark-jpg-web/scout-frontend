@@ -17,6 +17,12 @@ export async function accountRequest(
   const data =
     response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      path !== '/me' &&
+      /^\/(me(?:\/|$)|updateMe|updateMyPassword|deleteMe|admin\/)/.test(path)
+    )
+      window.dispatchEvent(new Event('scout-session-expired'))
     const error = new Error(
       data?.message || 'The account service could not complete this request.'
     )

@@ -50,9 +50,13 @@ export default function ProfilePage() {
   const { data: user, isPending, isError, refetch } = useSession()
   const { acceptSession, signOut } = useAccountActions()
   const [params, setParams] = useSearchParams()
-  const tab = ['overview', 'favorites', 'activity', 'badges', 'preferences'].includes(
-    params.get('tab')
-  )
+  const tab = [
+    'overview',
+    'favorites',
+    'activity',
+    'badges',
+    'preferences',
+  ].includes(params.get('tab'))
     ? params.get('tab')
     : 'overview'
   const [dialog, setDialog] = useState('')
@@ -78,7 +82,12 @@ export default function ProfilePage() {
   const debounced = useDebounce(query, 400)
   const debouncedUsername = useDebounce(form.username || '', 500)
   const language = ar ? 'ar-SA' : 'en-US'
-  const attachedDetails = useQuery({ queryKey: ['profile-title', attached?.media_type, attached?.id, language], queryFn: () => fetchMediaDetails(attached.media_type, attached.id, language), enabled: !!attached?.id && !attached?.title })
+  const attachedDetails = useQuery({
+    queryKey: ['profile-title', attached?.media_type, attached?.id, language],
+    queryFn: () =>
+      fetchMediaDetails(attached.media_type, attached.id, language),
+    enabled: !!attached?.id && !attached?.title,
+  })
   const stats = useQuery({
     queryKey: ['account', user?._id, 'stats'],
     queryFn: () =>
@@ -98,9 +107,7 @@ export default function ProfilePage() {
               : true
           )
           .map((item) =>
-            searchType === 'multi'
-              ? item
-              : { ...item, media_type: searchType }
+            searchType === 'multi' ? item : { ...item, media_type: searchType }
           ),
       })),
     enabled:
@@ -204,10 +211,7 @@ export default function ProfilePage() {
         ? L('Added to watchlist', 'أضيف إلى قائمة المشاهدة')
         : L(`Rated ${item.rating}/10`, `قيّمت ${item.rating}/10`)
   const changeActivityPrivacy = (value) =>
-    run(
-      () => save('/me/preferences', { activityPrivacy: value }),
-      false
-    )
+    run(() => save('/me/preferences', { activityPrivacy: value }), false)
   const open = (kind, option) => {
     setNow(currentTime())
     setError('')
@@ -246,7 +250,11 @@ export default function ProfilePage() {
       )
       setAttached(
         activeStatus?.mediaId
-          ? { id: activeStatus.mediaId, media_type: activeStatus.mediaType, title: activeStatus.mediaTitle }
+          ? {
+              id: activeStatus.mediaId,
+              media_type: activeStatus.mediaType,
+              title: activeStatus.mediaTitle,
+            }
           : null
       )
     }
@@ -350,7 +358,9 @@ export default function ProfilePage() {
                 setQuery('')
               } else {
                 const key =
-                  item.media_type === 'movie' ? 'favoriteMovies' : 'favoriteShows'
+                  item.media_type === 'movie'
+                    ? 'favoriteMovies'
+                    : 'favoriteShows'
                 const ids = user[key] || []
                 if (ids.length >= 4 || ids.includes(item.id)) {
                   setError(
@@ -588,7 +598,10 @@ export default function ProfilePage() {
             </button>
           </div>
           <div className="profile-name">
-            <h1>{name}<BadgePill badge={user?.badge} /></h1>
+            <h1>
+              {name}
+              <BadgePill badge={user?.badge} />
+            </h1>
             <p className="text-muted">
               @{user?.username || user?.name || 'guest'}
             </p>
@@ -616,7 +629,21 @@ export default function ProfilePage() {
           </button>
         </div>
       </header>
-      {user && <div className="flex flex-wrap gap-3 my-5"><ShareButton username={user.username || user._id} profileName={user.firstName || user.username} /><button className="profile-button" disabled={busy} onClick={() => run(() => signOut())}>{L('Sign out', 'تسجيل الخروج')} ↪</button></div>}
+      {user && (
+        <div className="flex flex-wrap gap-3 my-5">
+          <ShareButton
+            username={user.username || user._id}
+            profileName={user.firstName || user.username}
+          />
+          <button
+            className="profile-button"
+            disabled={busy}
+            onClick={() => run(() => signOut())}
+          >
+            {L('Sign out', 'تسجيل الخروج')} ↪
+          </button>
+        </div>
+      )}
       <LibraryImport />
       <p className="profile-bio">
         {user?.bio ||
@@ -699,7 +726,11 @@ export default function ProfilePage() {
         </p>
       )}
       {tab === 'badges' && user && <BadgeCollection user={user} />}
-      {['admin', 'owner'].includes(user?.role) && <Link className="profile-button my-4 inline-block" to="/admin">{L('Administration', 'الإدارة')}</Link>}
+      {['admin', 'owner'].includes(user?.role) && (
+        <Link className="profile-button my-4 inline-block" to="/admin">
+          {L('Administration', 'الإدارة')}
+        </Link>
+      )}
       {(tab === 'overview' || tab === 'favorites') && favoriteRows}
       {(tab === 'overview' || tab === 'activity') && (
         <section className="profile-section">
@@ -947,7 +978,11 @@ export default function ProfilePage() {
       {tab === 'overview' && <LibraryImport variant="section" />}
       {tab === 'overview' && !!user?.favoriteGenres?.length && (
         <section className="profile-section">
-          <h2>{ar ? `${user.firstName || user.username} وأنواعه المفضلة` : `${user.firstName || user.username}’s favorite genres`}</h2>
+          <h2>
+            {ar
+              ? `${user.firstName || user.username} وأنواعه المفضلة`
+              : `${user.firstName || user.username}’s favorite genres`}
+          </h2>
           <div className="profile-chips mt-4">
             {genres.data?.genres
               ?.filter((genre) => user.favoriteGenres.includes(genre.id))
@@ -1192,7 +1227,15 @@ export default function ProfilePage() {
                     emoji: status.emoji,
                     expiresAt,
                     ...(attached
-                      ? { mediaId: attached.id, mediaType: attached.media_type, mediaTitle: attached.title || attachedDetails.data?.title || attachedDetails.data?.name || '' }
+                      ? {
+                          mediaId: attached.id,
+                          mediaType: attached.media_type,
+                          mediaTitle:
+                            attached.title ||
+                            attachedDetails.data?.title ||
+                            attachedDetails.data?.name ||
+                            '',
+                        }
                       : {}),
                   })
                 )
@@ -1325,7 +1368,10 @@ export default function ProfilePage() {
               </details>
               {attached && (
                 <p className="profile-attached-title">
-                  {attached.title || attachedDetails.data?.title || attachedDetails.data?.name || L('Loading title…', 'جارٍ تحميل العمل…')}{' '}
+                  {attached.title ||
+                    attachedDetails.data?.title ||
+                    attachedDetails.data?.name ||
+                    L('Loading title…', 'جارٍ تحميل العمل…')}{' '}
                   <button
                     type="button"
                     className="community-remove"
