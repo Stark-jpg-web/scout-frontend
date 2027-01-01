@@ -200,7 +200,7 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
           <div className="px-2.5 py-1 rounded-lg bg-surface border border-border/50 text-xs font-mono text-muted flex items-center gap-1.5 shadow-sm">
             <span className="text-primary font-bold">#{currentRank}</span>
             <span className="text-border">/</span>
-            <span>#{totalItems + 1}</span>
+            <span>#{totalItems}</span>
           </div>
 
           {/* Autoplay Play/Pause Toggle */}

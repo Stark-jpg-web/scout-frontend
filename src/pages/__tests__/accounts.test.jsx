@@ -72,6 +72,12 @@ afterEach(() => {
 })
 
 describe('Scout accounts', () => {
+  it('takes an existing session straight to Discover even with a return target', async () => {
+    handleRequest = () => response(200, { data: { user: { firstName: 'Alex' } } })
+    mount(<AccountPage />, '/login?returnTo=/profile')
+    await screen.findByRole('heading', { name: 'Discover' })
+    expect(screen.queryByText('You’re in, Alex.')).toBeNull()
+  })
   it('lets returning users sign in directly and links new users to signup', async () => {
     const user = userEvent.setup()
     handleRequest = (url) =>

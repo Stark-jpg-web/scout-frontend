@@ -119,11 +119,7 @@ export default function AccountPage() {
     }
   }
 
-  const returnTo = new URLSearchParams(location.search).get('returnTo') || '/'
-  const safeReturn = /^\/(?!\/)[a-zA-Z0-9/_?=&%.-]*$/.test(returnTo) &&
-    !/^\/(login|signup|auth)(\/|\?|$)/.test(returnTo)
-      ? returnTo : '/'
-  if (user) return <Navigate to={safeReturn} replace />
+  if (user) return <Navigate to="/" replace />
 
   const title =
     stage === 'signup'
