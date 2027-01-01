@@ -297,6 +297,30 @@
   color: var(--foreground);
   font: inherit;
 }
+.profile-subsection {
+  margin-top: 24px;
+}
+.profile-subsection h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.profile-library-posters {
+  position: relative;
+}
+.profile-poster {
+  position: relative;
+}
+.profile-rating-badge {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #171312dc;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
 .profile-guest-banner {
   margin: 24px 0;
   padding: 24px;

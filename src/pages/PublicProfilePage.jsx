@@ -194,6 +194,48 @@ export default function PublicProfilePage() {
           )}
         </section>
       ))}
+      {user.libraryFavorites?.length > 0 && (
+        <section className="profile-section">
+          <h2>{ar ? 'المفضلة العامة' : 'Public favorites'}</h2>
+          <div className="profile-posters profile-library-posters mt-5">
+            {user.libraryFavorites.map((item) => (
+              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
+                <div className="profile-poster">
+                  {item.posterPath ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : <span>🎬</span>}
+                </div>
+                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {user.libraryWatchlist?.length > 0 && (
+        <section className="profile-section">
+          <h2>{ar ? 'قائمة المشاهدة العامة' : 'Public watchlist'}</h2>
+          <div className="profile-posters profile-library-posters mt-5">
+            {user.libraryWatchlist.map((item) => (
+              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
+                <div className="profile-poster">
+                  {item.posterPath ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : <span>🎬</span>}
+                </div>
+                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {!!user.favoriteGenres?.length && (
         <section className="profile-section">
           <h2>
@@ -211,6 +253,28 @@ export default function PublicProfilePage() {
                   {genre.name} ↗
                 </Link>
               ))}
+          </div>
+        </section>
+      )}
+      {user.ratedMovies?.length > 0 && (
+        <section className="profile-section">
+          <h2>{ar ? 'الأفلام المقيمة' : 'Rated movies'}</h2>
+          <div className="profile-posters profile-library-posters mt-5">
+            {user.ratedMovies.map((item) => (
+              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
+                <div className="profile-poster">
+                  {item.posterPath ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : <span>🎬</span>}
+                  <span className="profile-rating-badge">★ {item.userRating}/10</span>
+                </div>
+                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+              </Link>
+            ))}
           </div>
         </section>
       )}

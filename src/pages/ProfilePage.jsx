@@ -197,6 +197,14 @@ export default function ProfilePage() {
     user?.preferences?.activityPrivacy ||
     stats.data?.activityPrivacy ||
     'public'
+  const favoritesPrivacy =
+    user?.preferences?.favoritesPrivacy ||
+    stats.data?.favoritesPrivacy ||
+    'public'
+  const watchlistPrivacy =
+    user?.preferences?.watchlistPrivacy ||
+    stats.data?.watchlistPrivacy ||
+    'public'
   const activity =
     stats.data?.activity ||
     (stats.data?.recent || []).map((item) => ({
@@ -205,6 +213,8 @@ export default function ProfilePage() {
       rating: item.userRating,
       at: null,
     }))
+  const ratedActivity = activity.filter((item) => item.action === 'rated')
+  const nonRatedActivity = activity.filter((item) => item.action !== 'rated')
   const activityLabel = (item) =>
     item.action === 'favorited'
       ? L('Added to favorites', 'أضيف إلى المفضلة')
@@ -213,6 +223,10 @@ export default function ProfilePage() {
         : L(`Rated ${item.rating}/10`, `قيّمت ${item.rating}/10`)
   const changeActivityPrivacy = (value) =>
     run(() => save('/me/preferences', { activityPrivacy: value }), false)
+  const changeFavoritesPrivacy = (value) =>
+    run(() => save('/me/preferences', { favoritesPrivacy: value }), false)
+  const changeWatchlistPrivacy = (value) =>
+    run(() => save('/me/preferences', { watchlistPrivacy: value }), false)
   const open = (kind, option) => {
     setNow(currentTime())
     setError('')
@@ -787,30 +801,63 @@ export default function ProfilePage() {
               {L('Retry activity', 'إعادة تحميل النشاط')}
             </button>
           ) : activity.length ? (
-            <div className="profile-activity">
-              {activity.map((item) => (
-                <Link
-                  key={`${item.action}:${item.mediaType}:${item.mediaId}`}
-                  to={`/${item.mediaType}/${item.mediaId}`}
-                >
-                  <span className="profile-activity-copy">
-                    <span>{item.title || `#${item.mediaId}`}</span>
-                    {item.at && (
-                      <small className="text-muted">
-                        {new Date(item.at).toLocaleDateString(language, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </small>
-                    )}
-                  </span>
-                  <span className="profile-activity-kind text-primary">
-                    {activityLabel(item)}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <>
+              {nonRatedActivity.length > 0 && (
+                <div className="profile-activity">
+                  {nonRatedActivity.map((item) => (
+                    <Link
+                      key={`${item.action}:${item.mediaType}:${item.mediaId}`}
+                      to={`/${item.mediaType}/${item.mediaId}`}
+                    >
+                      <span className="profile-activity-copy">
+                        <span>{item.title || `#${item.mediaId}`}</span>
+                        {item.at && (
+                          <small className="text-muted">
+                            {new Date(item.at).toLocaleDateString(language, {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </small>
+                        )}
+                      </span>
+                      <span className="profile-activity-kind text-primary">
+                        {activityLabel(item)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {ratedActivity.length > 0 && (
+                <div className="profile-subsection">
+                  <h3>{L('Rated movies', 'الأفلام المقيمة')}</h3>
+                  <div className="profile-activity">
+                    {ratedActivity.map((item) => (
+                      <Link
+                        key={`rated:${item.mediaType}:${item.mediaId}`}
+                        to={`/${item.mediaType}/${item.mediaId}`}
+                      >
+                        <span className="profile-activity-copy">
+                          <span>{item.title || `#${item.mediaId}`}</span>
+                          {item.at && (
+                            <small className="text-muted">
+                              {new Date(item.at).toLocaleDateString(language, {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </small>
+                          )}
+                        </span>
+                        <span className="profile-activity-kind text-primary">
+                          {activityLabel(item)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="profile-quiet">
               <span>✧</span>
@@ -904,20 +951,22 @@ export default function ProfilePage() {
                 />
                 {L('Reduce motion', 'تقليل الحركة')}
               </label>
-              <label className="profile-field max-w-sm">
-                {L('Activity privacy', 'خصوصية النشاط')}
-                <select
-                  value={activityPrivacy}
-                  disabled={busy}
-                  onChange={(e) => changeActivityPrivacy(e.target.value)}
-                >
-                  <option value="public">{L('Public', 'عام')}</option>
-                  <option value="friends">
-                    {L('Friends only', 'الأصدقاء فقط')}
-                  </option>
-                  <option value="only_me">{L('Only me', 'أنا فقط')}</option>
-                </select>
-              </label>
+              <div className="profile-settings-grid">
+                {[
+                  ['activityPrivacy', L('Activity privacy', 'خصوصية النشاط'), activityPrivacy, changeActivityPrivacy],
+                  ['favoritesPrivacy', L('Favorites privacy', 'خصوصية المفضلة'), favoritesPrivacy, changeFavoritesPrivacy],
+                  ['watchlistPrivacy', L('Watchlist privacy', 'خصوصية قائمة المشاهدة'), watchlistPrivacy, changeWatchlistPrivacy],
+                ].map(([key, label, value, change]) => (
+                  <label key={key} className="profile-field">
+                    {label}
+                    <select value={value} disabled={busy} onChange={(e) => change(e.target.value)}>
+                      <option value="public">{L('Public', 'عام')}</option>
+                      <option value="friends">{L('Friends only', 'الأصدقاء فقط')}</option>
+                      <option value="only_me">{L('Only me', 'أنا فقط')}</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
               <h3 className="text-lg mt-4">
                 {L('Your genres', 'أنواعك المفضلة')}
               </h3>
