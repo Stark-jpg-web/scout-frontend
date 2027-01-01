@@ -16,6 +16,7 @@ import {
 } from '@tanstack/react-query'
 import { requireAccount } from '../utils/requireAccount'
 import { sessionKey } from './useSession'
+import { notifyMedia } from '../utils/notifyMedia'
 
 function isCurrentSession(queryClient, userId) {
   const session = queryClient.getQueryData(sessionKey)
@@ -77,6 +78,17 @@ export function useLibrary(media) {
       return { userId, hasCachedLibrary: true, previousItem }
     },
     onError: (_failure, variables, context) => {
+      const userId = context?.userId || variables.userId
+      if (variables.flag && userId && isCurrentSession(queryClient, userId)) {
+        const collection =
+          variables.flag.name === 'watchlist' ? 'watchlist' : 'favorite'
+        notifyMedia(
+          `${collection}${variables.active ? 'AddFailed' : 'RemoveFailed'}`,
+          variables.media,
+          'error',
+          userId
+        )
+      }
       if (
         !context?.hasCachedLibrary ||
         (!variables?.flag && variables?.ratingScore === undefined)
@@ -107,8 +119,18 @@ export function useLibrary(media) {
               detail: {
                 kind: variables.flag.name,
                 media: variables.media,
+                userId,
               },
             })
+          )
+        } else if (variables.flag) {
+          notifyMedia(
+            variables.flag.name === 'watchlist'
+              ? 'watchlistAdded'
+              : 'favoriteAdded',
+            variables.media,
+            'success',
+            userId
           )
         }
       } else {
@@ -184,6 +206,7 @@ export function useLibrary(media) {
       flag: { name: kind, field },
       active,
       media: { ...media, id, media_type: mediaType },
+      userId: user._id,
     })
   }
 

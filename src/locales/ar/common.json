@@ -350,5 +350,26 @@
     "join": "إنشاء حساب مجاني",
     "signIn": "لديك حساب؟ تسجيل الدخول",
     "later": "لاحقاً"
+  },
+  "notifications": {
+    "label": "إشعار Scout",
+    "thisTitle": "هذا العمل",
+    "favoriteAdded": "أضفت «{{title}}» إلى مفضلتك.",
+    "watchlistAdded": "أضفت «{{title}}» إلى قائمة مشاهدتك.",
+    "favoriteRemoved": "أزلت «{{title}}» من مفضلتك.",
+    "watchlistRemoved": "أزلت «{{title}}» من قائمة مشاهدتك.",
+    "favoriteAddFailed": "تعذر إضافة «{{title}}» إلى مفضلتك. حاول مجدداً.",
+    "watchlistAddFailed": "تعذر إضافة «{{title}}» إلى قائمة مشاهدتك. حاول مجدداً.",
+    "favoriteRemoveFailed": "تعذرت إزالة «{{title}}» من مفضلتك. حاول مجدداً.",
+    "watchlistRemoveFailed": "تعذرت إزالة «{{title}}» من قائمة مشاهدتك. حاول مجدداً.",
+    "favoriteRestored": "عاد «{{title}}» إلى مفضلتك.",
+    "watchlistRestored": "عاد «{{title}}» إلى قائمة مشاهدتك.",
+    "undoFailed": "تعذرت استعادة «{{title}}». حاول مجدداً.",
+    "profileFavoriteAdded": "أضفت «{{title}}» إلى مفضلات ملفك.",
+    "profileFavoriteRemoved": "أزلت «{{title}}» من مفضلات ملفك.",
+    "profileFavoriteAddFailed": "تعذر إضافة «{{title}}» إلى مفضلات ملفك. حاول مجدداً.",
+    "profileFavoriteRemoveFailed": "تعذرت إزالة «{{title}}» من مفضلات ملفك. حاول مجدداً.",
+    "profileAlreadyPicked": "«{{title}}» موجود بالفعل ضمن مفضلات ملفك.",
+    "profilePicksFull": "لديك أربعة اختيارات بالفعل في هذه الفئة. أزل أحدها لإضافة «{{title}}»."
   }
 }

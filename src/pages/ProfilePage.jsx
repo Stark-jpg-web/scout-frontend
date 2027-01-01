@@ -18,6 +18,7 @@ import ShareButton from '../components/ui/ShareButton'
 import PreferencesControls from '../components/ui/PreferencesControls'
 import BadgeCollection from '../components/account/BadgeCollection'
 import BadgePill from '../components/account/BadgePill'
+import { notifyMedia } from '../utils/notifyMedia'
 import AvatarEditor from '../components/account/AvatarEditor'
 import './ProfilePage.css'
 
@@ -260,7 +261,7 @@ export default function ProfilePage() {
     }
     setDialog(kind)
   }
-  const run = async (task, close = true) => {
+  const run = async (task, close = true, notice) => {
     if (busy) return
     setBusy(true)
     setError('')
@@ -270,7 +271,10 @@ export default function ProfilePage() {
       setDirty(false)
       if (close) setDialog('')
       setMessage(L('Changes saved.', 'تم حفظ التغييرات.'))
+      if (notice)
+        notifyMedia(notice.success, notice.media, 'success', user?._id)
     } catch (err) {
+      if (notice) notifyMedia(notice.failure, notice.media, 'error', user?._id)
       setError(
         ar ? 'تعذر حفظ التغييرات. تحقق من البيانات وحاول مجدداً.' : err.message
       )
@@ -363,6 +367,14 @@ export default function ProfilePage() {
                     : 'favoriteShows'
                 const ids = user[key] || []
                 if (ids.length >= 4 || ids.includes(item.id)) {
+                  notifyMedia(
+                    ids.includes(item.id)
+                      ? 'profileAlreadyPicked'
+                      : 'profilePicksFull',
+                    item,
+                    'error',
+                    user._id
+                  )
                   setError(
                     L(
                       'Choose up to four different titles per category.',
@@ -373,7 +385,12 @@ export default function ProfilePage() {
                 }
                 run(
                   () => save('/me/favorites', { [key]: [...ids, item.id] }),
-                  false
+                  false,
+                  {
+                    success: 'profileFavoriteAdded',
+                    failure: 'profileFavoriteAddFailed',
+                    media: item,
+                  }
                 )
               }
             }}
@@ -470,7 +487,12 @@ export default function ProfilePage() {
                             .filter((entry) => entry.id !== id)
                             .map((entry) => entry.id),
                         }),
-                      false
+                      false,
+                      {
+                        success: 'profileFavoriteRemoved',
+                        failure: 'profileFavoriteRemoveFailed',
+                        media: item.data,
+                      }
                     )
                   }
                 >

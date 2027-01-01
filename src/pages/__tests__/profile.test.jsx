@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ProfilePage from '../ProfilePage'
 import AccountButton from '../../components/account/AccountButton'
+import MediaNotifications from '../../components/ui/MediaNotifications'
 import i18n from '../../i18n'
 
 let client
@@ -73,10 +74,101 @@ function mount(path = '/profile') {
       <MemoryRouter initialEntries={[path]}>
         <AccountButton />
         <ProfilePage />
+        <MediaNotifications />
       </MemoryRouter>
     </QueryClientProvider>
   )
 }
+
+it.each(['movie', 'tv'])(
+  'confirms a saved profile %s pick in the picker dialog',
+  async (type) => {
+    const user = userEvent.setup()
+    const originalFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options) => {
+        if (String(url).includes('/search/'))
+          return reply(200, {
+            results: [
+              {
+                id: 42,
+                media_type: type,
+                ...(type === 'movie'
+                  ? { title: 'Interstellar' }
+                  : { name: 'Hunter' }),
+              },
+            ],
+          })
+        if (String(url).endsWith('/me/favorites')) {
+          profile = { ...profile, ...JSON.parse(options.body) }
+          return reply(200, { data: { user: profile } })
+        }
+        return originalFetch(url, options)
+      })
+    )
+    mount()
+    await screen.findByRole('heading', { name: 'Alex Reader' })
+    const section = screen
+      .getByRole('heading', {
+        name: type === 'movie' ? 'Favorite films' : 'Favorite series',
+      })
+      .closest('section')
+    await user.click(
+      within(section).getByRole('button', { name: 'Curate your four ＋' })
+    )
+    const dialog = screen.getByRole('dialog')
+    const title = type === 'movie' ? 'Interstellar' : 'Hunter'
+    await user.type(within(dialog).getByRole('searchbox'), title)
+    await user.click(
+      await within(dialog).findByRole('button', { name: new RegExp(title) })
+    )
+    expect(
+      await within(dialog).findByText(
+        `You added ${title} to your profile favorites.`
+      )
+    ).toBeVisible()
+    expect(
+      profile[type === 'movie' ? 'favoriteMovies' : 'favoriteShows']
+    ).toEqual([42])
+  }
+)
+
+it('reports a failed profile pick without changing the selected favorites', async () => {
+  const user = userEvent.setup()
+  const originalFetch = globalThis.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url, options) => {
+      if (String(url).includes('/search/'))
+        return reply(200, {
+          results: [{ id: 42, media_type: 'tv', name: 'Hunter' }],
+        })
+      if (String(url).endsWith('/me/favorites'))
+        return reply(503, { message: 'Internal failure' })
+      return originalFetch(url, options)
+    })
+  )
+  mount()
+  await screen.findByRole('heading', { name: 'Alex Reader' })
+  const section = screen
+    .getByRole('heading', { name: 'Favorite series' })
+    .closest('section')
+  await user.click(
+    within(section).getByRole('button', { name: 'Curate your four ＋' })
+  )
+  const dialog = screen.getByRole('dialog')
+  await user.type(within(dialog).getByRole('searchbox'), 'Hunter')
+  await user.click(
+    await within(dialog).findByRole('button', { name: /Hunter/ })
+  )
+  expect(
+    await within(dialog).findByText(
+      'Couldn’t add Hunter to your profile favorites. Please try again.'
+    )
+  ).toBeVisible()
+  expect(profile.favoriteShows).toEqual([])
+})
 
 it('lets guests browse the profile and offers free signup for customization', async () => {
   profile = null

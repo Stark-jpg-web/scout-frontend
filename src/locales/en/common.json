@@ -350,5 +350,26 @@
     "join": "Create a free account",
     "signIn": "Already a member? Sign in",
     "later": "Maybe later"
+  },
+  "notifications": {
+    "label": "Scout notification",
+    "thisTitle": "this title",
+    "favoriteAdded": "You favorited {{title}}.",
+    "watchlistAdded": "You added {{title}} to your watchlist.",
+    "favoriteRemoved": "You removed {{title}} from your favorites.",
+    "watchlistRemoved": "You removed {{title}} from your watchlist.",
+    "favoriteAddFailed": "Couldn’t favorite {{title}}. Please try again.",
+    "watchlistAddFailed": "Couldn’t add {{title}} to your watchlist. Please try again.",
+    "favoriteRemoveFailed": "Couldn’t remove {{title}} from your favorites. Please try again.",
+    "watchlistRemoveFailed": "Couldn’t remove {{title}} from your watchlist. Please try again.",
+    "favoriteRestored": "{{title}} is back in your favorites.",
+    "watchlistRestored": "{{title}} is back on your watchlist.",
+    "undoFailed": "Couldn’t restore {{title}}. Please try again.",
+    "profileFavoriteAdded": "You added {{title}} to your profile favorites.",
+    "profileFavoriteRemoved": "You removed {{title}} from your profile favorites.",
+    "profileFavoriteAddFailed": "Couldn’t add {{title}} to your profile favorites. Please try again.",
+    "profileFavoriteRemoveFailed": "Couldn’t remove {{title}} from your profile favorites. Please try again.",
+    "profileAlreadyPicked": "{{title}} is already one of your profile favorites.",
+    "profilePicksFull": "Your profile already has four picks in this category. Remove one to add {{title}}."
   }
 }

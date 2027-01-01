@@ -103,9 +103,7 @@ describe('Library actions', () => {
     await act(async () => {
       release()
     })
-    await waitFor(() =>
-      expect(button).toHaveAttribute('data-state', 'success')
-    )
+    await waitFor(() => expect(button).toHaveAttribute('data-state', 'success'))
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('Saved')
     )
@@ -137,13 +135,10 @@ describe('Library actions', () => {
     await act(async () => {
       reject()
     })
-    await waitFor(() =>
-      expect(button).toHaveAttribute('data-state', 'error')
-    )
-    expect(screen.getByRole('button', { name: 'Add to Favorites' })).toHaveAttribute(
-      'data-state',
-      'error'
-    )
+    await waitFor(() => expect(button).toHaveAttribute('data-state', 'error'))
+    expect(
+      screen.getByRole('button', { name: 'Add to Favorites' })
+    ).toHaveAttribute('data-state', 'error')
     expect(client.getQueryData(libraryKey(user._id))).toEqual([])
     expect(screen.getByRole('status')).toHaveTextContent('Could not save.')
   })
@@ -178,7 +173,9 @@ describe('Library actions', () => {
         })
       )
     })
-    expect(screen.getByText('Removed from favorites')).toBeInTheDocument()
+    expect(
+      screen.getByText('You removed Inception from your favorites.')
+    ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
 
     await waitFor(() =>
@@ -186,7 +183,7 @@ describe('Library actions', () => {
     )
     await waitFor(() =>
       expect(
-        screen.queryByText('Removed from favorites')
+        screen.queryByText('You removed Inception from your favorites.')
       ).not.toBeInTheDocument()
     )
   })
@@ -217,7 +214,7 @@ describe('Library actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Couldn’t restore this item'
+        'Couldn’t restore Inception'
       )
     )
     expect(client.getQueryData(libraryKey(user._id))[0].isFavorite).toBe(false)
