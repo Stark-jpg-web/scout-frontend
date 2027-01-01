@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '../../hooks/useSession'
+import FoundingPromo from './FoundingPromo'
 import ProfileDialog from './ProfileDialog'
 
 export default function AccountPrompt() {
@@ -46,6 +47,7 @@ export default function AccountPrompt() {
   return (
     <ProfileDialog title={t('membership.title')} onClose={() => close(true)}>
       <div className="profile-stack">
+        <FoundingPromo />
         <p>{t('membership.' + feature, { defaultValue: t('membership.collection') })}</p>
         <ul className="list-disc ps-5 space-y-3 text-sm text-muted">
           <li>{t('membership.library')}</li>

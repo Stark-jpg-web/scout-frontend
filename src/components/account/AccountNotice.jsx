@@ -1,3 +1,4 @@
+import FoundingPromo from './FoundingPromo'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '../../hooks/useSession'
@@ -17,6 +18,7 @@ export default function AccountNotice({ compact = false }) {
       <p className="mt-1 text-xs leading-6 text-muted">
         {t('membership.library')}
       </p>
+      {!compact && <FoundingPromo />}
       {!user && (
         <Link
           to="/login"

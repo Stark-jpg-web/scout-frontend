@@ -13,7 +13,7 @@ export default function AdminDeleteAccount({ user, ar }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const path = `/${user._id}`
-  const eligibleViewer = session?.role === 'admin' && session._id !== user._id
+  const eligibleViewer = ['admin', 'owner'].includes(session?.role) && session._id !== user._id
   const eligibility = useQuery({
     queryKey: ['admin-account-deletion', session?._id, user._id],
     queryFn: ({ signal }) =>
@@ -41,7 +41,9 @@ export default function AdminDeleteAccount({ user, ar }) {
           password: form.get('password'),
         },
       })
-      navigate('/', { replace: true })
+      setOpen(false)
+      navigate('/admin', { replace: true })
+      void queryClient.invalidateQueries({ queryKey: ['account', 'admin'] })
       void queryClient.invalidateQueries({ queryKey: ['public-profile'] })
       void queryClient.invalidateQueries({ queryKey: ['admin-account-deletion'] })
     } catch (err) {
@@ -60,7 +62,7 @@ export default function AdminDeleteAccount({ user, ar }) {
       <form className="profile-stack" onSubmit={remove}>
         <p>{ar
           ? `سيتم تعطيل حساب @${user.username} وإخفاء ملفه العام وإيقاف وصوله إلى Scout.`
-          : `Deleting @${user.username} disables sign-in and hides their public profile. Scout retains the account data.`}</p>
+          : `Deleting @${user.username} disables sign-in and hides their public profile. The account can be restored for 30 days before personal data is purged.`}</p>
         <label className="profile-field">
           {ar ? 'سبب الحذف' : 'Deletion reason'}
           <textarea name="reason" required maxLength={500} rows={3} />

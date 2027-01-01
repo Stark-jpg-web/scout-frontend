@@ -4,6 +4,7 @@ import './App.css'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import HomePage from '../pages/HomePage.jsx'
 
+const AdminPage = lazy(() => import('../pages/AdminPage.jsx'))
 const SearchPage = lazy(() => import('../pages/SearchPage.jsx'))
 const FavoritesPage = lazy(() => import('../pages/FavoritesPage.jsx'))
 const WatchlistPage = lazy(() => import('../pages/WatchlistPage.jsx'))
@@ -34,6 +35,8 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/u/:username" element={<PublicProfilePage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/discover" element={<HomePage />} />
             <Route path="/login" element={<AccountPage key="login" />} />
             <Route path="/signup" element={<AccountPage key="signup" />} />
             <Route

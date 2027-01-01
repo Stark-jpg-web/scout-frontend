@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import FoundingPromo from '../components/account/FoundingPromo'
 import AuthCard from '../components/account/AuthCard'
 import AccountField from '../components/account/AccountField'
 import { accountRequest } from '../services/accountApi'
@@ -10,7 +11,7 @@ const primary =
   'min-h-12 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:cursor-wait disabled:opacity-50'
 
 export default function AccountPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const location = useLocation()
   const { data: user, isError: sessionError } = useSession()
   const { acceptSession } = useAccountActions()
@@ -65,7 +66,7 @@ export default function AccountPage() {
     setBusy(true)
     try {
       if (stage === 'email') {
-        await accountRequest('/access', { body: { email } })
+        await accountRequest('/access', { body: { email, language: i18n.language.startsWith('ar') ? 'ar' : 'en' } })
         setStage('sent')
       } else if (stage === 'verify') {
         const result = await accountRequest('/access/verify', {
@@ -86,6 +87,7 @@ export default function AccountPage() {
             ...profile,
             passwordConfirm: profile.password,
             signupTicket: ticket,
+            language: i18n.language.startsWith('ar') ? 'ar' : 'en',
           },
         })
         await acceptSession(result)
@@ -132,6 +134,7 @@ export default function AccountPage() {
 
   return (
     <AuthCard title={title} description={description}>
+      {location.pathname === '/signup' && <FoundingPromo />}
       <div>
         {stage === 'signup' && (
           <div className="mb-5">

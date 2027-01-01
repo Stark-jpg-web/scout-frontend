@@ -16,6 +16,8 @@ import ProfileDialog from '../components/account/ProfileDialog'
 import LibraryImport from '../components/library/LibraryImport'
 import ShareButton from '../components/ui/ShareButton'
 import PreferencesControls from '../components/ui/PreferencesControls'
+import BadgeCollection from '../components/account/BadgeCollection'
+import BadgePill from '../components/account/BadgePill'
 import AvatarEditor from '../components/account/AvatarEditor'
 import './ProfilePage.css'
 
@@ -48,7 +50,7 @@ export default function ProfilePage() {
   const { data: user, isPending, isError, refetch } = useSession()
   const { acceptSession, signOut } = useAccountActions()
   const [params, setParams] = useSearchParams()
-  const tab = ['overview', 'favorites', 'activity', 'preferences'].includes(
+  const tab = ['overview', 'favorites', 'activity', 'badges', 'preferences'].includes(
     params.get('tab')
   )
     ? params.get('tab')
@@ -586,7 +588,7 @@ export default function ProfilePage() {
             </button>
           </div>
           <div className="profile-name">
-            <h1>{name}</h1>
+            <h1>{name}<BadgePill badge={user?.badge} /></h1>
             <p className="text-muted">
               @{user?.username || user?.name || 'guest'}
             </p>
@@ -674,6 +676,7 @@ export default function ProfilePage() {
           ['overview', L('Overview', 'نظرة عامة')],
           ['favorites', L('Favorites', 'المفضلة')],
           ['activity', L('Activity', 'النشاط')],
+          ['badges', L('Badges', 'الشارات')],
           ['preferences', L('Preferences', 'التفضيلات')],
         ].map(([key, text]) => (
           <button
@@ -695,6 +698,8 @@ export default function ProfilePage() {
           {error}
         </p>
       )}
+      {tab === 'badges' && user && <BadgeCollection user={user} />}
+      {['admin', 'owner'].includes(user?.role) && <Link className="profile-button my-4 inline-block" to="/admin">{L('Administration', 'الإدارة')}</Link>}
       {(tab === 'overview' || tab === 'favorites') && favoriteRows}
       {(tab === 'overview' || tab === 'activity') && (
         <section className="profile-section">
