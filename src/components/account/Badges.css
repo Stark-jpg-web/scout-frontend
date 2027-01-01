@@ -2,13 +2,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.65rem;
+  padding: 0.45rem 0.75rem;
   border: 1px solid var(--color-primary, #d7a847);
   border-radius: 0.65rem;
   color: var(--color-primary, #d7a847);
   font-size: 0.75rem;
   vertical-align: middle;
-  margin-inline-start: 0.5rem;
+  margin-block: 0.25rem;
+  margin-inline: 0.5rem;
   max-width: 100%;
 }
 .scout-badge img {
