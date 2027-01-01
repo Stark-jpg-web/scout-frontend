@@ -156,11 +156,11 @@ export default function PublicProfilePage() {
           <h2 className="mb-5">
             {type === 'movie'
               ? ar
-                ? 'الأفلام المفضلة'
-                : 'Favorite films'
+                ? 'الأفلام المختارة المفضلة'
+                : 'Selected favorite movies'
               : ar
-                ? 'المسلسلات المفضلة'
-                : 'Favorite series'}
+                ? 'مسلسلات مختارة مفضلة'
+                : 'Selected favorite shows'}
           </h2>
           <div className="profile-posters">
             {picks.map(
@@ -196,17 +196,13 @@ export default function PublicProfilePage() {
       ))}
       {user.libraryFavorites?.length > 0 && (
         <section className="profile-section">
-          <h2>{ar ? 'المفضلة العامة' : 'Public favorites'}</h2>
+          <h2>{ar ? 'قائمة المفضلة' : 'Favorites'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.libraryFavorites.map((item) => (
               <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
                 <div className="profile-poster">
                   {item.posterPath ? (
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                      alt=""
-                      loading="lazy"
-                    />
+                    <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
                   ) : <span>🎬</span>}
                 </div>
                 <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
@@ -217,17 +213,13 @@ export default function PublicProfilePage() {
       )}
       {user.libraryWatchlist?.length > 0 && (
         <section className="profile-section">
-          <h2>{ar ? 'قائمة المشاهدة العامة' : 'Public watchlist'}</h2>
+          <h2>{ar ? 'قائمة المشاهدة' : 'Watchlist'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.libraryWatchlist.map((item) => (
               <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
                 <div className="profile-poster">
                   {item.posterPath ? (
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                      alt=""
-                      loading="lazy"
-                    />
+                    <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
                   ) : <span>🎬</span>}
                 </div>
                 <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
@@ -236,44 +228,31 @@ export default function PublicProfilePage() {
           </div>
         </section>
       )}
-      {!!user.favoriteGenres?.length && (
-        <section className="profile-section">
-          <h2>
-            {ar ? `${name} وأنواعه المفضلة` : `${name}’s favorite genres`}
-          </h2>
-          <div className="profile-chips mt-4">
-            {genres.data?.genres
-              ?.filter((genre) => user.favoriteGenres.includes(genre.id))
-              .map((genre) => (
-                <Link
-                  key={genre.id}
-                  to={`/discover/genre/${genre.id}`}
-                  onClick={() => useStore.setState({ mediaType: 'movie' })}
-                >
-                  {genre.name} ↗
-                </Link>
-              ))}
-          </div>
-        </section>
-      )}
       {user.ratedMovies?.length > 0 && (
         <section className="profile-section">
           <h2>{ar ? 'الأفلام المقيمة' : 'Rated movies'}</h2>
           <div className="profile-posters profile-library-posters mt-5">
             {user.ratedMovies.map((item) => (
-              <Link key={`${item.mediaType}:${item.mediaId}`} to={`/${item.mediaType}/${item.mediaId}`}>
-                <div className="profile-poster">
-                  {item.posterPath ? (
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ) : <span>🎬</span>}
-                  <span className="profile-rating-badge">★ {item.userRating}/10</span>
-                </div>
-                <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
-              </Link>
+              <article className="profile-rated-title" key={`${item.mediaType}:${item.mediaId}`}>
+                <Link to={`/${item.mediaType}/${item.mediaId}`}>
+                  <div className="profile-poster">
+                    {item.posterPath ? (
+                      <img src={`https://image.tmdb.org/t/p/w342${item.posterPath}`} alt="" loading="lazy" />
+                    ) : <span>🎬</span>}
+                    <span className="profile-rating-badge">★ {item.userRating}/10</span>
+                  </div>
+                  <p className="text-sm mt-2">{item.title || (ar ? 'عرض العمل' : 'View title')}</p>
+                </Link>
+                {item.comments?.map((comment, index) => (
+                  <p
+                    className="profile-rated-comment"
+                    dir={comment.containsSpoilers ? 'auto' : undefined}
+                    key={`${item.mediaId}:${index}`}
+                  >
+                    {comment.containsSpoilers ? ar ? 'تعليق يحتوي على حرق' : 'Spoiler comment' : comment.content}
+                  </p>
+                ))}
+              </article>
             ))}
           </div>
         </section>
@@ -292,28 +271,38 @@ export default function PublicProfilePage() {
                   {item.at && (
                     <small className="text-muted">
                       {new Date(item.at).toLocaleDateString(language, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
+                        day: 'numeric', month: 'short', year: 'numeric',
                       })}
                     </small>
                   )}
                 </span>
                 <span className="profile-activity-kind text-primary">
                   {item.action === 'favorited'
-                    ? ar
-                      ? 'أضيف إلى المفضلة'
-                      : 'Added to favorites'
+                    ? ar ? 'أضيف إلى المفضلة' : 'Added to favorites'
                     : item.action === 'watchlisted'
-                      ? ar
-                        ? 'أضيف إلى قائمة المشاهدة'
-                        : 'Added to watchlist'
-                      : ar
-                        ? `قيّمت ${item.rating}/10`
-                        : `Rated ${item.rating}/10`}
+                      ? ar ? 'أضيف إلى قائمة المشاهدة' : 'Added to watchlist'
+                      : ar ? `قيّمت ${item.rating}/10` : `Rated ${item.rating}/10`}
                 </span>
               </Link>
             ))}
+          </div>
+        </section>
+      )}
+      {!!user.favoriteGenres?.length && (
+        <section className="profile-section">
+          <h2>{ar ? 'الأنواع المفضلة' : 'Favorite genres'}</h2>
+          <div className="profile-chips mt-4">
+            {genres.data?.genres
+              ?.filter((genre) => user.favoriteGenres.includes(genre.id))
+              .map((genre) => (
+                <Link
+                  key={genre.id}
+                  to={`/discover/genre/${genre.id}`}
+                  onClick={() => useStore.setState({ mediaType: 'movie' })}
+                >
+                  {genre.name} ↗
+                </Link>
+              ))}
           </div>
         </section>
       )}
