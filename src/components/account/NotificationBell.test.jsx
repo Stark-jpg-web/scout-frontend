@@ -1,35 +1,61 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from 'i18next'
 import NotificationBell from './NotificationBell'
 import { scoutRequest } from '../../services/scoutApi'
 
+const auth = vi.hoisted(() => ({ user: { _id: 'user-1', username: 'stark' } }))
 vi.mock('../../hooks/useSession', () => ({
-  useSession: () => ({ data: { _id: 'user-1', username: 'stark' } }),
+  useSession: () => ({ data: auth.user }),
 }))
 
 vi.mock('../../services/scoutApi', () => ({
   scoutRequest: vi.fn(),
 }))
 
+let autoView = true
+let observers = []
+
 function renderBell() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(
+  const ui = () => (
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <NotificationBell />
       </MemoryRouter>
     </QueryClientProvider>
   )
+  const view = render(ui())
+  return { ...view, client, redraw: () => view.rerender(ui()) }
 }
 
 describe('NotificationBell', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    auth.user = { _id: 'user-1', username: 'stark' }
+    autoView = true
+    observers = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback) {
+          this.callback = callback
+          this.targets = []
+          observers.push(this)
+        }
+        observe(target) {
+          this.targets.push(target)
+          if (autoView) this.callback([{ target, isIntersecting: true }])
+        }
+        disconnect() {
+          this.targets = []
+        }
+      }
+    )
     localStorage.clear()
     await i18n.changeLanguage('en')
     HTMLDialogElement.prototype.showModal = function () {
@@ -39,6 +65,8 @@ describe('NotificationBell', () => {
       this.removeAttribute('open')
     }
   })
+
+  afterEach(() => vi.unstubAllGlobals())
 
   it('renders black hole icon, actor username, and keeps items New until closed', async () => {
     let seenMarked = false
@@ -107,5 +135,178 @@ describe('NotificationBell', () => {
     // Next time modal opens, it shows Seen
     fireEvent.click(trigger)
     expect(await screen.findByText('Seen')).toBeInTheDocument()
+  })
+
+  function mockInbox(items, { failSeen = false, failRead = false } = {}) {
+    let seenFailure = failSeen
+    let readFailure = failRead
+    scoutRequest.mockImplementation(async (url, options) => {
+      if (options?.method === 'PATCH') {
+        const { state, ids } = options.body
+        if (state === 'seen' && seenFailure) {
+          seenFailure = false
+          throw new Error('Offline')
+        }
+        if (state === 'read' && readFailure) {
+          readFailure = false
+          throw new Error('Offline')
+        }
+        items.forEach((item) => {
+          if (ids.includes(item._id)) {
+            item.seenAt = new Date().toISOString()
+            if (state === 'read') item.readAt = item.seenAt
+          }
+        })
+        return { status: 'success' }
+      }
+      return {
+        data: {
+          items: structuredClone(items),
+          unread: items.filter((n) => !n.readAt).length,
+          hasMore: false,
+        },
+      }
+    })
+  }
+  const notice = (id) => ({
+    _id: id,
+    type: 'reply',
+    url: '/movie/1',
+    actor: { username: 'reader' },
+  })
+
+  it('marks only rows that entered the viewport as seen on close', async () => {
+    autoView = false
+    mockInbox([notice('visible'), notice('below-fold')])
+    renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 2 unread/ })
+    )
+    await screen.findAllByText('New')
+    const row = document.querySelector('[data-notification-id="visible"]')
+    await act(async () =>
+      observers.at(-1).callback([{ target: row, isIntersecting: true }])
+    )
+    expect(
+      scoutRequest.mock.calls.filter(
+        ([, options]) => options?.method === 'PATCH'
+      )
+    ).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }))
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith('/community/notifications', {
+        method: 'PATCH',
+        body: { ids: ['visible'], state: 'seen' },
+      })
+    )
+    expect(
+      scoutRequest.mock.calls.some(([, options]) =>
+        options?.body?.ids.includes('below-fold')
+      )
+    ).toBe(false)
+  })
+
+  it('rolls back a rejected Mark as read and allows a successful retry', async () => {
+    mockInbox([notice('retry-read')], { failRead: true })
+    renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 1 unread/ })
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as read' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not update notifications'
+    )
+    expect(screen.getByText('New')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }))
+    expect(await screen.findByText('Read')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }))
+    expect(
+      scoutRequest.mock.calls.some(
+        ([, options]) => options?.body?.state === 'seen'
+      )
+    ).toBe(false)
+  })
+
+  it('retains failed seen receipts and retries at the next close', async () => {
+    mockInbox([notice('retry-seen')], { failSeen: true })
+    renderBell()
+    const trigger = await screen.findByRole('button', {
+      name: /Notifications, 1 unread/,
+    })
+    fireEvent.click(trigger)
+    await screen.findByText('New')
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }))
+    await waitFor(() =>
+      expect(
+        scoutRequest.mock.calls.filter(([, o]) => o?.body?.state === 'seen')
+      ).toHaveLength(1)
+    )
+    fireEvent.click(trigger)
+    await screen.findByText('New')
+    fireEvent.click(screen.getByRole('button', { name: /Close/ }))
+    await waitFor(() =>
+      expect(
+        scoutRequest.mock.calls.filter(([, o]) => o?.body?.state === 'seen')
+      ).toHaveLength(2)
+    )
+  })
+
+  it('continues receiving new notifications while browsing an older page', async () => {
+    scoutRequest.mockImplementation(async (url) => ({
+      data: {
+        items: [notice(url.includes('page=2') ? 'older' : 'latest')],
+        unread: 1,
+        hasMore: true,
+      },
+    }))
+    const { client } = renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 1 unread/ })
+    )
+    await screen.findByText('New')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('Page 2')
+    await act(async () =>
+      client.setQueryData(['account', 'notifications', 'user-1', 1], {
+        items: [{ ...notice('incoming'), actor: { username: 'newarrival' } }],
+        unread: 2,
+      })
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('@newarrival')
+    expect(
+      screen.getByRole('button', { name: /Notifications, 2 unread/ })
+    ).toBeInTheDocument()
+  })
+  it('clears the previous account panel and toast when the session changes', async () => {
+    mockInbox([notice('previous-account')])
+    const view = renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 1 unread/ })
+    )
+    await screen.findByText('New')
+    await act(async () =>
+      view.client.setQueryData(['account', 'notifications', 'user-1', 1], {
+        items: [
+          {
+            ...notice('private-arrival'),
+            actor: { username: 'privatearrival' },
+          },
+        ],
+        unread: 2,
+      })
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '@privatearrival'
+    )
+    auth.user = { _id: 'user-2', username: 'other' }
+    mockInbox([])
+    view.redraw()
+    await screen.findByRole('button', { name: /Notifications, 0 unread/ })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText('@privatearrival')).not.toBeInTheDocument()
   })
 })

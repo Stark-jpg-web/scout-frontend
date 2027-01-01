@@ -134,12 +134,12 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
     if (scrolledRef.current) return
     const node = document.getElementById('comment-' + comment._id)
     if (!node) return
-    scrolledRef.current = true
-    if (reply) {
-      node.scrollIntoView({ block: 'center' })
+    const raf = window.requestAnimationFrame(() => {
+      node.scrollIntoView({ block: 'center', behavior: 'instant' })
       node.focus({ preventScroll: true })
-    }
-    const raf = window.requestAnimationFrame(() => setHighlightActive(true))
+      scrolledRef.current = true
+      setHighlightActive(true)
+    })
     return () => window.cancelAnimationFrame(raf)
   }, [isTarget, reply, comment._id])
   const act = async (task) => {
@@ -159,6 +159,13 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
     <article
       id={'comment-' + comment._id}
       tabIndex={-1}
+      onAnimationEnd={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          event.animationName === 'comment-highlight-fade'
+        )
+          setHighlightActive(false)
+      }}
       onPointerDown={(event) => {
         if (
           event.pointerType !== 'mouse' &&
@@ -729,12 +736,6 @@ export default function CommunityDiscussion({
     )
       threads.fetchNextPage()
   }, [wanted, located.data, threads, media.id])
-  useEffect(() => {
-    const node = document.getElementById('comment-' + (wantedReply || wanted))
-    if (!node) return
-    node.scrollIntoView({ block: 'center', behavior: 'instant' })
-    node.focus({ preventScroll: true })
-  }, [wanted, wantedReply, threads.data])
   const title = media.title || media.name || ''
   const changeRating = async (score) => {
     setError('')

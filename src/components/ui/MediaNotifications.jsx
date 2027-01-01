@@ -10,22 +10,20 @@ import {
   restoreLibraryItem,
   updateLibraryItemFlag,
 } from '../../hooks/useCollections'
+import BlackHoleIcon from './BlackHoleIcon'
+import useNotificationHost from '../../hooks/useNotificationHost'
 import { sessionKey, useSession } from '../../hooks/useSession'
 
-const notificationHost = () =>
-  [...document.querySelectorAll('dialog[open]')].at(-1) || document.body
-
 export default function MediaNotifications() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data: user } = useSession()
   const client = useQueryClient()
   const [notice, setNotice] = useState(null)
-  const [host, setHost] = useState(() => document.body)
   const [busy, setBusy] = useState(false)
   const [paused, setPaused] = useState(false)
   const [error, setError] = useState(null)
   const sequence = useRef(0)
-  const hasNotice = !!notice
+  const [host, syncHost] = useNotificationHost(!!notice)
 
   useEffect(() => {
     const receive = (event) => {
@@ -38,8 +36,8 @@ export default function MediaNotifications() {
         return
       const removed = event.type === 'scout-library-removed'
       if (!removed && !detail.message) return
+      syncHost()
       sequence.current += 1
-      setHost(notificationHost())
       setError(null)
       setPaused(false)
       setNotice({
@@ -63,19 +61,7 @@ export default function MediaNotifications() {
       window.removeEventListener('scout-media-notice', receive)
       window.removeEventListener('scout-library-removed', receive)
     }
-  }, [user?._id])
-
-  useEffect(() => {
-    if (!hasNotice) return
-    const observer = new MutationObserver(() => setHost(notificationHost()))
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['open'],
-    })
-    return () => observer.disconnect()
-  }, [hasNotice])
+  }, [user?._id, syncHost])
 
   useEffect(() => {
     if (!notice || paused || busy) return
@@ -151,7 +137,8 @@ export default function MediaNotifications() {
   }
   return createPortal(
     <aside
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-4 z-[100] mx-auto flex max-w-md items-start gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-sm shadow-xl"
+      className="media-notification-toast fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[100] flex items-start gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-sm shadow-xl"
+      dir={i18n.language.startsWith('ar') ? 'rtl' : 'ltr'}
       aria-label={t('notifications.label')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -164,7 +151,7 @@ export default function MediaNotifications() {
         aria-hidden="true"
         className={notice.tone === 'error' ? 'text-red-500' : 'text-primary'}
       >
-        {notice.tone === 'error' ? '!' : '✓'}
+        <BlackHoleIcon size={20} />
       </span>
       <div className="min-w-0 flex-1 leading-7">
         <p
