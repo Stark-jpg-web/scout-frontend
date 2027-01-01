@@ -15,7 +15,12 @@ function logoutDestination(pathname, user) {
 const privateQueries = {
   predicate: ({ queryKey }) =>
     (queryKey[0] === 'account' && queryKey[1] !== 'session') ||
-    ['discussions', 'admin-account-deletion'].includes(queryKey[0]),
+    [
+      'discussions',
+      'admin-account-deletion',
+      'social',
+      'public-profile',
+    ].includes(queryKey[0]),
 }
 
 async function clearSession(client) {

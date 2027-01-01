@@ -173,6 +173,8 @@ export async function searchMedia(
   }
 
   const variants = queryVariants(query)
+  if (!variants.length)
+    return { page: 1, results: [], total_pages: 0, total_results: 0 }
   const first = await fetchWithFallBack(
     `/search/${mediaType}`,
     { query: variants[0], page, language, include_adult: false },
@@ -194,7 +196,9 @@ export async function searchMedia(
     return {
       ...first,
       results: [...first.results].sort(
-        (a, b) => titleScore(query, b) - titleScore(query, a)
+        (a, b) =>
+          (b.popularity || 0) - (a.popularity || 0) ||
+          titleScore(query, b) - titleScore(query, a)
       ),
     }
   const extra = await Promise.allSettled(
@@ -215,7 +219,9 @@ export async function searchMedia(
       for (const item of response.value.results)
         if (!unique.has(item.id)) unique.set(item.id, item)
   const results = [...unique.values()].sort(
-    (a, b) => titleScore(query, b) - titleScore(query, a)
+    (a, b) =>
+      (b.popularity || 0) - (a.popularity || 0) ||
+      titleScore(query, b) - titleScore(query, a)
   )
   return {
     ...first,

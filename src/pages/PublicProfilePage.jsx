@@ -1,3 +1,6 @@
+import ProfileCollection from '../components/account/ProfileCollection'
+import { useSession } from '../hooks/useSession'
+import SocialPanel from '../components/account/SocialPanel'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -12,12 +15,13 @@ import useStore from '../store/useStore'
 
 export default function PublicProfilePage() {
   const { username } = useParams()
+  const { data: viewer } = useSession()
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const language = ar ? 'ar-SA' : 'en-US'
   const [now, setNow] = useState(() => Date.now())
   const query = useQuery({
-    queryKey: ['public-profile', username],
+    queryKey: ['public-profile', username, viewer?._id || 'guest'],
     queryFn: () =>
       accountRequest(`/profile/${encodeURIComponent(username)}`, {
         method: 'GET',
@@ -133,6 +137,7 @@ export default function PublicProfilePage() {
           <AdminDeleteAccount key={user._id} user={user} ar={ar} />
         </div>
       </header>
+      <SocialPanel id={user._id} ar={ar} />
       {user.bio && <p className="profile-bio">{user.bio}</p>}
       {user.createdAt && (
         <p className="text-muted text-xs my-6">
@@ -202,62 +207,8 @@ export default function PublicProfilePage() {
           )}
         </section>
       ))}
-      {user.libraryFavorites?.length > 0 && (
-        <section className="profile-section">
-          <h2>{ar ? 'قائمة المفضلة' : 'Favorites'}</h2>
-          <div className="profile-posters profile-library-posters mt-5">
-            {user.libraryFavorites.map((item) => (
-              <Link
-                key={`${item.mediaType}:${item.mediaId}`}
-                to={`/${item.mediaType}/${item.mediaId}`}
-              >
-                <div className="profile-poster">
-                  {item.posterPath ? (
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span>🎬</span>
-                  )}
-                </div>
-                <p className="text-sm mt-2">
-                  {item.title || (ar ? 'عرض العمل' : 'View title')}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-      {user.libraryWatchlist?.length > 0 && (
-        <section className="profile-section">
-          <h2>{ar ? 'قائمة المشاهدة' : 'Watchlist'}</h2>
-          <div className="profile-posters profile-library-posters mt-5">
-            {user.libraryWatchlist.map((item) => (
-              <Link
-                key={`${item.mediaType}:${item.mediaId}`}
-                to={`/${item.mediaType}/${item.mediaId}`}
-              >
-                <div className="profile-poster">
-                  {item.posterPath ? (
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span>🎬</span>
-                  )}
-                </div>
-                <p className="text-sm mt-2">
-                  {item.title || (ar ? 'عرض العمل' : 'View title')}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <ProfileCollection ownerId={user._id} kind="favorites" preview />
+      <ProfileCollection ownerId={user._id} kind="watchlist" preview />
       {user.ratedMovies?.length > 0 && (
         <section className="profile-section">
           <h2>{ar ? 'الأفلام المقيمة' : 'Rated movies'}</h2>

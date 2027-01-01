@@ -37,3 +37,20 @@ it('retrieves missing word-boundary candidates before ranking by popularity', as
   // The compact match is already strong. It must still check spacing alternatives.
   expect(result.results[0].id).toBe(313369)
 })
+
+it('orders relevant candidates by popularity before title similarity', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        results: [
+          { id: 1, title: 'La La Land', popularity: 10, vote_count: 10000 },
+          { id: 2, title: 'La La Land Stories', popularity: 500 },
+        ],
+      }),
+    }))
+  )
+  const result = await searchMedia('La La Land', 'movie')
+  expect(result.results.map((x) => x.id)).toEqual([2, 1])
+})

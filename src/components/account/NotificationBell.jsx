@@ -27,6 +27,9 @@ export default function NotificationBell() {
   })
   const label = (type) =>
     ({
+      follow: ar ? 'متابع جديد' : 'New follower',
+      follow_request: ar ? 'طلب متابعة جديد' : 'New follow request',
+      follow_approved: ar ? 'تم قبول طلب المتابعة' : 'Follow request approved',
       reply: ar ? 'رد جديد على تعليقك' : 'New reply to your comment',
       reaction: ar ? 'تفاعل جديد على تعليقك' : 'New reaction to your comment',
       report: ar ? 'بلاغ جديد يحتاج مراجعة' : 'New report to review',
