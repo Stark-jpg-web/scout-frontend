@@ -1,23 +1,31 @@
 import AccountNotice from '../components/account/AccountNotice'
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImLibrary } from 'react-icons/im'
 import MediaGrid from '../components/media/MediaGrid.jsx'
 import EmptyState from '../components/library/EmptyState.jsx'
 import CollectionFilterToolbar from '../components/library/CollectionFilterToolbar.jsx'
 import { useCollections } from '../hooks/useCollections'
+import { useCollectionView } from '../hooks/useCollectionView'
+import { useVisibleLibraryHydration } from '../hooks/useVisibleLibraryHydration'
 import LibraryImport from '../components/library/LibraryImport'
 import { CURATED_GENRES } from '../utils/constants.js'
 import { FaHeart } from 'react-icons/fa'
 
 function FavoritesPage() {
   const { t } = useTranslation()
-
-  const [mediaType, setMediaType] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [sortBy, setSortBy] = useState('date_desc')
-  const [sortByGenre, setSortByGenre] = useState('all')
-  const [limit, setLimit] = useState(24)
+  const {
+    mediaType,
+    setMediaType,
+    searchQuery,
+    setSearchQuery,
+    sortBy,
+    setSortBy,
+    sortByGenre,
+    setSortByGenre,
+    limit,
+    setLimit,
+  } = useCollectionView('favorites')
 
   const { favorites, isPending, error, refetch } = useCollections()
   const allFavoritesItems = useMemo(
@@ -71,6 +79,11 @@ function FavoritesPage() {
       }
     })
   }, [allFavoritesItems, mediaType, searchQuery, sortBy, sortByGenre])
+  const visibleFavorites = useMemo(
+    () => filteredFavorites.slice(0, limit),
+    [filteredFavorites, limit]
+  )
+  const hydratedFavorites = useVisibleLibraryHydration(visibleFavorites)
   const isFavoritesEmpty = allFavoritesItems.length === 0
   const isFilteredEmpty = !isFavoritesEmpty && filteredFavorites.length === 0
 
@@ -84,7 +97,6 @@ function FavoritesPage() {
 
       <AccountNotice />
       <LibraryImport />
-      {isPending && <p role="status">{t('general.loading', 'Loading…')}</p>}
       {error && (
         <button className="profile-button" onClick={() => refetch()}>
           {t('account.retry', 'Retry')}
@@ -102,7 +114,9 @@ function FavoritesPage() {
         onSortByGenreChange={setSortByGenre}
       />
 
-      {isFavoritesEmpty ? (
+      {isPending ? (
+        <p role="status">{t('general.loading', 'Loading…')}</p>
+      ) : isFavoritesEmpty ? (
         <EmptyState
           title={t('favorites.emptyFavoritesTitle')}
           description={t('favorites.emptyFavoritesDesc')}
@@ -120,10 +134,7 @@ function FavoritesPage() {
         />
       ) : (
         <>
-          <MediaGrid
-            items={filteredFavorites.slice(0, limit)}
-            badgeVariant=""
-          />
+          <MediaGrid items={hydratedFavorites} badgeVariant="" />
           {limit < filteredFavorites.length && (
             <button
               type="button"

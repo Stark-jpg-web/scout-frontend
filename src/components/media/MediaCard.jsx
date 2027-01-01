@@ -100,9 +100,9 @@ function MediaCard({ media, onClick, badgeVariant = 'trending' }) {
         </div>
       </Link>
       <div className="absolute flex flex-col gap-1.5 top-4 start-4 z-10 md:flex-row">
+        <FavoriteBadge media={media} />
         <Watchlist media={media} />
         <ShareButton media={media} compact />
-        <FavoriteBadge media={media} />
       </div>
     </article>
   )

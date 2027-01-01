@@ -19,6 +19,12 @@ export const useStore = create(
 
         // Media Type State
         mediaType: 'movie',
+        setMediaType: (mediaType) =>
+          set(
+            { mediaType: mediaType === 'tv' ? 'tv' : 'movie' },
+            false,
+            'setMediaType'
+          ),
         toggleMediaType: () =>
           set(
             (state) => ({

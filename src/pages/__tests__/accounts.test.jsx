@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AccountPage from '../AccountPage'
 import { useAccountActions } from '../../hooks/useSession'
@@ -28,6 +28,32 @@ function mount(element, path = '/login', route = '*') {
           <Route path="/" element={<h1>Discover</h1>} />
           <Route path={route} element={element} />
         </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+function SignOutProbe() {
+  const { signOut } = useAccountActions()
+  const location = useLocation()
+  return (
+    <>
+      <output data-testid="location">
+        {location.pathname}
+        {location.search}
+      </output>
+      <button onClick={() => signOut().catch(() => {})}>Sign out</button>
+    </>
+  )
+}
+function mountSignOut(path, user) {
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  })
+  if (user) client.setQueryData(['account', 'session'], user)
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <SignOutProbe />
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -113,6 +139,53 @@ describe('Scout accounts', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(client.getQueryData(['account', 'session'])).toBe(null))
     expect(localStorage.getItem('frame-finder-storage')).toBe(collection)
+  })
+
+  it('stays on the same page when a user signs out of discovery', async () => {
+    const user = userEvent.setup()
+    handleRequest = (url) =>
+      url.endsWith('/logout') ? response(200, {}) : response(401, {})
+    mountSignOut('/discover/popular?page=2', {
+      _id: 'reader-id',
+      username: 'alex_reader',
+    })
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() =>
+      expect(client.getQueryData(['account', 'session'])).toBe(null)
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/discover/popular?page=2'
+    )
+  })
+
+  it('opens the public profile after signing out of the personal profile', async () => {
+    const user = userEvent.setup()
+    handleRequest = (url) =>
+      url.endsWith('/logout') ? response(200, {}) : response(401, {})
+    mountSignOut('/profile?tab=preferences', {
+      _id: 'reader-id',
+      username: 'alex_reader',
+    })
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/u/alex_reader')
+    )
+    expect(client.getQueryData(['account', 'session'])).toBe(null)
+  })
+
+  it('keeps another member public profile open after signing out', async () => {
+    const user = userEvent.setup()
+    handleRequest = (url) =>
+      url.endsWith('/logout') ? response(200, {}) : response(401, {})
+    mountSignOut('/u/other_member', {
+      _id: 'reader-id',
+      username: 'alex_reader',
+    })
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() =>
+      expect(client.getQueryData(['account', 'session'])).toBe(null)
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent('/u/other_member')
   })
 
   it('excludes account links and removes queries from performance events', () => {

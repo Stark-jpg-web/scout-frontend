@@ -41,6 +41,7 @@ export default async function handler(req, res) {
     'cookie',
     'authorization',
     'origin',
+    'referer',
     'accept',
     'sec-fetch-site',
   ])

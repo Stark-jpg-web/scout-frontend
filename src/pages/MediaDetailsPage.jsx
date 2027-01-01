@@ -33,6 +33,7 @@ import CastCrewRow from '../components/media/CastCrewRow.jsx'
 import MediaCarousel from '../components/media/MediaCarousel.jsx'
 import SeasonEpisodesSection from '../components/media/SeasonEpisodesSection.jsx'
 import ProductionCompaniesSection from '../components/media/ProductionCompaniesSection.jsx'
+import { scrollViewportToTop } from '../utils/scroll.js'
 
 const VideoModal = lazy(() => import('../components/ui/VideoModal.jsx'))
 
@@ -61,9 +62,9 @@ function MediaDetailsPage() {
     media?.original_name ||
     ''
 
-  // Scroll to top whenever media ID changes
+  // Scroll the app viewport to top whenever media ID changes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    scrollViewportToTop('instant')
   }, [id, mediaType])
 
   // Set dynamic document title for cinematic details

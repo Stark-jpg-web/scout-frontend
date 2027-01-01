@@ -182,16 +182,21 @@ export function searchMedia(
 export async function fetchMediaDetails(
   type = 'movie',
   id,
-  language = 'en-US'
+  language = 'en-US',
+  signal
 ) {
   if (!id) {
     throw new Error('Media ID is required.')
   }
-  const data = await apiFetch(`/${type}/${id}`, {
-    language,
-    append_to_response: 'videos,credits,recommendations,similar',
-    include_video_language: 'en,null,ar',
-  })
+  const data = await apiFetch(
+    `/${type}/${id}`,
+    {
+      language,
+      append_to_response: 'videos,credits,recommendations,similar',
+      include_video_language: 'en,null,ar',
+    },
+    signal
+  )
 
   let rawVideos = Array.isArray(data.videos)
     ? data.videos
@@ -199,11 +204,15 @@ export async function fetchMediaDetails(
 
   if (language.startsWith('ar')) {
     try {
-      const enData = await apiFetch(`/${type}/${id}`, {
-        language: 'en-US',
-        append_to_response: 'videos,credits,recommendations,similar',
-        include_video_language: 'en,null',
-      })
+      const enData = await apiFetch(
+        `/${type}/${id}`,
+        {
+          language: 'en-US',
+          append_to_response: 'videos,credits,recommendations,similar',
+          include_video_language: 'en,null',
+        },
+        signal
+      )
 
       if (!data.overview?.trim()) data.overview = enData.overview || ''
       if (!data.tagline?.trim()) data.tagline = enData.tagline || ''

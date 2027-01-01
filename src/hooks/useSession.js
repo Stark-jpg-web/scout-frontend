@@ -1,9 +1,16 @@
 import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { accountRequest } from '../services/accountApi'
 
 export const sessionKey = ['account', 'session']
 const sessionEvent = 'scout-session-change'
+
+function logoutDestination(pathname, user) {
+  if (pathname.replace(/\/+$/, '') !== '/profile') return null
+  const identifier = user?.username || user?._id
+  return identifier ? `/u/${encodeURIComponent(identifier)}` : null
+}
 
 const privateQueries = {
   predicate: ({ queryKey }) =>
@@ -64,6 +71,8 @@ export function useSession() {
 
 export function useAccountActions() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const location = useLocation()
   return {
     acceptSession: async (result) => {
       await queryClient.cancelQueries({ queryKey: sessionKey })
@@ -71,9 +80,14 @@ export function useAccountActions() {
       announceSessionChange('login')
     },
     signOut: async () => {
+      const destination = logoutDestination(
+        location.pathname,
+        queryClient.getQueryData(sessionKey)
+      )
       await accountRequest('/logout')
       await clearSession(queryClient)
       announceSessionChange('logout')
+      if (destination) navigate(destination, { replace: true })
     },
   }
 }

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { FaFacebook, FaInstagram } from 'react-icons/fa'
 import BrandLogo from '../ui/BrandLogo'
+import { scrollViewportToTop } from '../../utils/scroll.js'
 
 const Footer = () => {
   const { t } = useTranslation()
@@ -23,7 +24,7 @@ const Footer = () => {
         return
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+    scrollViewportToTop('smooth')
   }
 
   return (

@@ -139,6 +139,7 @@ export function useSearchMedia(query, type = 'movie', page = 1) {
     queryFn: ({ signal }) => searchMedia(trimmed, type, page, language, signal),
     enabled: Boolean(trimmed.length > 0),
     staleTime: 2 * 60 * 1000,
+    placeholderData: (previousData) => previousData,
   })
 }
 
@@ -146,7 +147,7 @@ export function useMediaDetails(type = 'movie', id) {
   const language = useCurrentLanguage()
   return useQuery({
     queryKey: mediaKeys.detail(type, id, language),
-    queryFn: () => fetchMediaDetails(type, id, language),
+    queryFn: ({ signal }) => fetchMediaDetails(type, id, language, signal),
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
   })

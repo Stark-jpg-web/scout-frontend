@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { scrollViewportToTop } from '../../utils/scroll.js'
 
 /**
  * ScrollToTop
@@ -17,7 +18,7 @@ function ScrollToTop() {
         return
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+    scrollViewportToTop('smooth')
   }, [pathname, search, hash])
 
   return null

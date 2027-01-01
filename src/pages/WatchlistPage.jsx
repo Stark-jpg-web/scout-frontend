@@ -1,23 +1,31 @@
 import AccountNotice from '../components/account/AccountNotice'
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImLibrary } from 'react-icons/im'
 import MediaGrid from '../components/media/MediaGrid.jsx'
 import EmptyState from '../components/library/EmptyState.jsx'
 import CollectionFilterToolbar from '../components/library/CollectionFilterToolbar.jsx'
 import { useCollections } from '../hooks/useCollections'
+import { useCollectionView } from '../hooks/useCollectionView'
+import { useVisibleLibraryHydration } from '../hooks/useVisibleLibraryHydration'
 import LibraryImport from '../components/library/LibraryImport'
 import { CURATED_GENRES } from '../utils/constants.js'
 import { CiCircleList } from 'react-icons/ci'
 
 function WatchlistPage() {
   const { t } = useTranslation()
-
-  const [mediaType, setMediaType] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [sortBy, setSortBy] = useState('date_desc')
-  const [sortByGenre, setSortByGenre] = useState('all')
-  const [limit, setLimit] = useState(24)
+  const {
+    mediaType,
+    setMediaType,
+    searchQuery,
+    setSearchQuery,
+    sortBy,
+    setSortBy,
+    sortByGenre,
+    setSortByGenre,
+    limit,
+    setLimit,
+  } = useCollectionView('watchlist')
 
   const { watchlist, isPending, error, refetch } = useCollections()
   const allWatchlistItems = useMemo(
@@ -71,6 +79,11 @@ function WatchlistPage() {
       }
     })
   }, [allWatchlistItems, mediaType, searchQuery, sortBy, sortByGenre])
+  const visibleWatchlist = useMemo(
+    () => filteredWatchlist.slice(0, limit),
+    [filteredWatchlist, limit]
+  )
+  const hydratedWatchlist = useVisibleLibraryHydration(visibleWatchlist)
   const isWatchlistEmpty = allWatchlistItems.length === 0
   const isFilteredEmpty = !isWatchlistEmpty && filteredWatchlist.length === 0
 
@@ -85,7 +98,6 @@ function WatchlistPage() {
 
       <AccountNotice />
       <LibraryImport />
-      {isPending && <p role="status">{t('general.loading', 'Loading…')}</p>}
       {error && (
         <button className="profile-button" onClick={() => refetch()}>
           {t('account.retry', 'Retry')}
@@ -103,7 +115,9 @@ function WatchlistPage() {
         onSortByGenreChange={setSortByGenre}
       />
 
-      {isWatchlistEmpty ? (
+      {isPending ? (
+        <p role="status">{t('general.loading', 'Loading…')}</p>
+      ) : isWatchlistEmpty ? (
         <EmptyState
           title={t('watchlist.emptyWatchlistTitle')}
           description={t('watchlist.emptyWatchlistDesc')}
@@ -121,10 +135,7 @@ function WatchlistPage() {
         />
       ) : (
         <>
-          <MediaGrid
-            items={filteredWatchlist.slice(0, limit)}
-            badgeVariant=""
-          />
+          <MediaGrid items={hydratedWatchlist} badgeVariant="" />
           {limit < filteredWatchlist.length && (
             <button
               type="button"
