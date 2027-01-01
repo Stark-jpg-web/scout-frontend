@@ -1,3 +1,8 @@
+import {
+  queryVariants,
+  titleScore,
+  normalizeTitle,
+} from '../../utils/searchMatching'
 const baseUrl = import.meta.env.VITE_TMDB_BASE_URL
 const accessToken = import.meta.env.VITE_TMDB_ACCESS_TOKEN
 
@@ -151,7 +156,7 @@ export function fetchGenres(mediaType = 'movie', language = 'en-US') {
   return fetchWithFallBack(`/genre/${mediaType}/list`, { language })
 }
 
-export function searchMedia(
+export async function searchMedia(
   query,
   mediaType = 'movie',
   page = 1,
@@ -167,16 +172,56 @@ export function searchMedia(
     })
   }
 
-  return fetchWithFallBack(
+  const variants = queryVariants(query)
+  const first = await fetchWithFallBack(
     `/search/${mediaType}`,
-    {
-      query: query.trim(),
-      page,
-      language,
-      include_adult: false,
-    },
+    { query: variants[0], page, language, include_adult: false },
     signal
   )
+  if (page !== 1) return first
+  if (!Array.isArray(first.results)) return first
+  // A strong result avoids extra upstream queries. Weak result sets need more candidates.
+  if (
+    first.results.some(
+      (item) =>
+        titleScore(query, item) >= 95 &&
+        item.vote_count >= 1000 &&
+        [item.title, item.name, item.original_title, item.original_name].some(
+          (title) => normalizeTitle(title) === normalizeTitle(query)
+        )
+    )
+  )
+    return {
+      ...first,
+      results: [...first.results].sort(
+        (a, b) => titleScore(query, b) - titleScore(query, a)
+      ),
+    }
+  const extra = await Promise.allSettled(
+    variants
+      .slice(1)
+      .map((candidate) =>
+        fetchWithFallBack(
+          `/search/${mediaType}`,
+          { query: candidate, page: 1, language, include_adult: false },
+          signal
+        )
+      )
+  )
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  const unique = new Map(first.results.map((item) => [item.id, item]))
+  for (const response of extra)
+    if (response.status === 'fulfilled')
+      for (const item of response.value.results)
+        if (!unique.has(item.id)) unique.set(item.id, item)
+  const results = [...unique.values()].sort(
+    (a, b) => titleScore(query, b) - titleScore(query, a)
+  )
+  return {
+    ...first,
+    results,
+    total_results: Math.max(first.total_results, results.length),
+  }
 }
 
 export async function fetchMediaDetails(

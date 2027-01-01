@@ -595,12 +595,20 @@ export default function ProfilePage() {
       <div
         className="profile-banner"
         style={
-          user?.banner?.backdropPath
+          user?.banner?.artwork === 'scout-black-hole'
             ? {
-                backgroundImage: `linear-gradient(0deg, var(--background), transparent 90%), url("${image(user.banner.backdropPath, 'w1280')}")`,
-                backgroundPosition: `center ${user.banner.position ?? 50}%`,
+                backgroundImage: 'url("/covers/scout-black-hole.webp")',
+                backgroundPosition: 'center',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundColor: '#050505',
               }
-            : undefined
+            : user?.banner?.backdropPath
+              ? {
+                  backgroundImage: `linear-gradient(0deg, var(--background), transparent 90%), url("${image(user.banner.backdropPath, 'w1280')}")`,
+                  backgroundPosition: `center ${user.banner.position ?? 50}%`,
+                }
+              : undefined
         }
       >
         <span className="profile-eyebrow">
@@ -953,15 +961,36 @@ export default function ProfilePage() {
               </label>
               <div className="profile-settings-grid">
                 {[
-                  ['activityPrivacy', L('Activity privacy', 'خصوصية النشاط'), activityPrivacy, changeActivityPrivacy],
-                  ['favoritesPrivacy', L('Favorites privacy', 'خصوصية المفضلة'), favoritesPrivacy, changeFavoritesPrivacy],
-                  ['watchlistPrivacy', L('Watchlist privacy', 'خصوصية قائمة المشاهدة'), watchlistPrivacy, changeWatchlistPrivacy],
+                  [
+                    'activityPrivacy',
+                    L('Activity privacy', 'خصوصية النشاط'),
+                    activityPrivacy,
+                    changeActivityPrivacy,
+                  ],
+                  [
+                    'favoritesPrivacy',
+                    L('Favorites privacy', 'خصوصية المفضلة'),
+                    favoritesPrivacy,
+                    changeFavoritesPrivacy,
+                  ],
+                  [
+                    'watchlistPrivacy',
+                    L('Watchlist privacy', 'خصوصية قائمة المشاهدة'),
+                    watchlistPrivacy,
+                    changeWatchlistPrivacy,
+                  ],
                 ].map(([key, label, value, change]) => (
                   <label key={key} className="profile-field">
                     {label}
-                    <select value={value} disabled={busy} onChange={(e) => change(e.target.value)}>
+                    <select
+                      value={value}
+                      disabled={busy}
+                      onChange={(e) => change(e.target.value)}
+                    >
                       <option value="public">{L('Public', 'عام')}</option>
-                      <option value="friends">{L('Friends only', 'الأصدقاء فقط')}</option>
+                      <option value="friends">
+                        {L('Friends only', 'الأصدقاء فقط')}
+                      </option>
                       <option value="only_me">{L('Only me', 'أنا فقط')}</option>
                     </select>
                   </label>
@@ -1222,6 +1251,17 @@ export default function ProfilePage() {
             />
           )}
           {dialog === 'favorites' && titlePicker}
+          {dialog === 'banner' && (
+            <button
+              className="profile-button"
+              disabled={busy}
+              onClick={() =>
+                run(() => save('/me/banner', { artwork: 'scout-black-hole' }))
+              }
+            >
+              {L('Use Scout black-hole artwork', 'استخدم خلفية Scout')}
+            </button>
+          )}
           {dialog === 'banner' && (
             <div className="profile-stack">
               {titlePicker}

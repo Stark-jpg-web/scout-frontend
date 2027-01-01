@@ -38,6 +38,10 @@ export default defineConfig({
     },
   },
   test: {
+    env: {
+      VITE_TMDB_BASE_URL: 'https://api.themoviedb.org/3',
+      VITE_TMDB_ACCESS_TOKEN: 'test-placeholder',
+    },
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',

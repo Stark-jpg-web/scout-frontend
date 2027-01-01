@@ -6,6 +6,7 @@ import BrandLogo from '../ui/BrandLogo'
 import PreferencesControls from '../ui/PreferencesControls'
 import SettingsDropdown from '../ui/SettingsDropdown'
 import AccountButton from '../account/AccountButton'
+import NotificationBell from '../account/NotificationBell'
 import { useAccountActions, useSession } from '../../hooks/useSession'
 
 export default function Navbar() {
@@ -41,7 +42,7 @@ export default function Navbar() {
         ['/profile?tab=favorites', ar ? 'المفضلة' : 'Favorites'],
         ['/profile?tab=activity', ar ? 'النشاط' : 'Activity'],
         ['/profile?tab=badges', ar ? 'الشارات' : 'Badges'],
-        ...(['admin', 'owner'].includes(user.role)
+        ...(['moderator', 'admin', 'owner'].includes(user.role)
           ? [['/admin', ar ? 'الإدارة' : 'Administration']]
           : []),
         ['/profile?tab=preferences', ar ? 'التفضيلات' : 'Preferences'],
@@ -92,6 +93,7 @@ export default function Navbar() {
           <div className="hidden md:block">
             <SettingsDropdown />
           </div>
+          <NotificationBell key={user?._id || 'guest'} />
           <AccountButton />
           <button
             className="profile-icon profile-mobile-toggle"

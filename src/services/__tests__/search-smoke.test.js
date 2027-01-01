@@ -1,0 +1,39 @@
+import { it, expect, vi, afterEach } from 'vitest'
+import { searchMedia } from '../tmdb/movieApi'
+afterEach(() => vi.unstubAllGlobals())
+it('retrieves and ranks a title', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        results: [{ id: 42, title: 'Interstellar', vote_count: 10000 }],
+      }),
+    }))
+  )
+  const result = await searchMedia('Interstellar', 'movie')
+  expect(result.results[0].id).toBe(42)
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it('retrieves missing word-boundary candidates before ranking by popularity', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) => {
+      const query = new URL(url).searchParams.get('query')
+      return {
+        ok: true,
+        json: async () => ({
+          page: 1,
+          total_results: 1,
+          results:
+            query === 'la la land'
+              ? [{ id: 313369, title: 'La La Land', popularity: 100 }]
+              : [{ id: 1, title: 'Lala Land', popularity: 1 }],
+        }),
+      }
+    })
+  )
+  const result = await searchMedia('Lala land', 'movie')
+  // The compact match is already strong. It must still check spacing alternatives.
+  expect(result.results[0].id).toBe(313369)
+})
