@@ -302,6 +302,9 @@ select:focus {
 .community-reply .community-content {
   min-height: 0;
 }
+.community-reply {
+  --comment-surface: var(--surface-elevated);
+}
 .comment-target {
   border-radius: 12px;
   outline: 2px solid transparent;
@@ -317,7 +320,7 @@ select:focus {
   100% {
     outline-color: transparent;
     box-shadow: 0 0 0 0 transparent;
-    background-color: transparent;
+    background-color: var(--comment-surface, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -642,4 +645,16 @@ select:focus {
 }
 .community-comment .scout-badge small {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-toast,
+  .notification-toast.is-closing {
+    animation-duration: 0.01ms;
+  }
+}
+
+.media-notification-toast {
+  inset-inline-end: 1rem;
+  max-width: min(28rem, calc(100vw - 2rem));
 }

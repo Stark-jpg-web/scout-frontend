@@ -83,6 +83,12 @@ it('confirms a favorite with its title only after the save succeeds', async () =
     )
   )
   expect(await screen.findByText('You favorited Interstellar.')).toBeVisible()
+  expect(
+    screen
+      .getByText('You favorited Interstellar.')
+      .closest('aside')
+      .querySelector('svg')
+  ).toBeTruthy()
 })
 
 it('shows a friendly watchlist error and rolls back the optimistic item', async () => {
@@ -151,6 +157,10 @@ it('localizes messages and hides notifications on account changes', async () => 
   act(() => notifyMedia('favoriteAdded', movie, 'success', user._id))
   expect(screen.getByRole('status')).toHaveTextContent(
     'أضفت «Interstellar» إلى مفضلتك.'
+  )
+  expect(screen.getByRole('status').closest('aside')).toHaveAttribute(
+    'dir',
+    'rtl'
   )
   act(() => client.setQueryData(sessionKey, { _id: 'another-member' }))
   await waitFor(() =>

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
+import useNotificationHost from '../../hooks/useNotificationHost'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -102,7 +104,9 @@ function notificationAction(type, hasActor, ar) {
           : 'has approved your follow request',
         reply: ar ? 'ردّ على تعليقك' : 'has replied to your comment',
         reaction: ar ? 'تفاعل مع تعليقك' : 'has reacted to your comment',
-        report: ar ? 'أرسل بلاغاً للمراجعة' : 'has submitted a report to review',
+        report: ar
+          ? 'أرسل بلاغاً للمراجعة'
+          : 'has submitted a report to review',
         moderation: ar
           ? 'حذف تعليقاً بعد بلاغ'
           : 'deleted a comment after a report',
@@ -151,7 +155,9 @@ function NotificationText({ notification, ar }) {
   if (showActor) {
     return (
       <span className="notification-message">
-        <strong className="notification-actor-name">{meta.name}</strong>{' '}
+        <strong className="notification-actor-name">
+          <bdi>{meta.name}</bdi>
+        </strong>{' '}
         <span className="notification-action">{action}</span>
       </span>
     )
@@ -167,6 +173,10 @@ function chunkIds(ids, size = 100) {
 
 export default function NotificationBell() {
   const { data: user } = useSession()
+  return user ? <AccountNotifications key={user._id} user={user} /> : null
+}
+
+function AccountNotifications({ user }) {
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const [open, setOpen] = useState(false)
@@ -182,16 +192,36 @@ export default function NotificationBell() {
   const readInSessionRef = useRef(new Set())
   const toastCloseTimerRef = useRef(null)
   const client = useQueryClient()
+  const listRef = useRef(null)
+  const [toastHost] = useNotificationHost(!!toast)
 
-  const key = ['account', 'notifications', user?._id, page]
-  const query = useQuery({
-    queryKey: key,
-    queryFn: () =>
-      scoutRequest('/community/notifications?page=' + page).then((r) => r.data),
-    enabled: !!user,
-    refetchInterval: open ? false : 15000,
+  const latest = useQuery({
+    queryKey: ['account', 'notifications', user._id, 1],
+    queryFn: ({ signal }) =>
+      scoutRequest('/community/notifications?page=1', { signal }).then(
+        (r) => r.data
+      ),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: 15000,
     refetchIntervalInBackground: false,
   })
+  const paged = useQuery({
+    queryKey: ['account', 'notifications', user._id, page],
+    queryFn: ({ signal }) =>
+      scoutRequest('/community/notifications?page=' + page, { signal }).then(
+        (r) => r.data
+      ),
+    enabled: page !== 1,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
+  })
+
+  const query = page === 1 ? latest : paged
 
   // Unlock Web Audio context on first user gesture so live chimes work smoothly
   useEffect(() => {
@@ -213,12 +243,6 @@ export default function NotificationBell() {
     }
   }, [])
 
-  useEffect(() => {
-    seenNewestRef.current = null
-    viewedUnseenRef.current.clear()
-    readInSessionRef.current.clear()
-  }, [user?._id])
-
   const sendMark = useCallback(async (ids, state) => {
     const batches = chunkIds(ids, 100)
     for (const batch of batches) {
@@ -229,56 +253,62 @@ export default function NotificationBell() {
     }
   }, [])
 
-  const flushViewedAsSeen = useCallback(() => {
+  const flushViewedAsSeen = useCallback(async () => {
     const ids = [...viewedUnseenRef.current].filter(
       (id) => !readInSessionRef.current.has(id)
     )
-    viewedUnseenRef.current.clear()
-    readInSessionRef.current.clear()
     if (!ids.length) return
-    sendMark(ids, 'seen')
-      .then(() =>
-        client.invalidateQueries({ queryKey: ['account', 'notifications'] })
-      )
-      .catch(() => {})
-  }, [client, sendMark])
-
-  // Record unseen items viewed while open without flipping them from New -> Seen until close
-  useEffect(() => {
-    if (!open || !query.data?.items?.length) return
-    const newlyUnseen = query.data.items
-      .filter((n) => !n.seenAt && !n.readAt && !readInSessionRef.current.has(n._id))
-      .map((n) => n._id)
-    if (!newlyUnseen.length) return
-    newlyUnseen.forEach((id) => viewedUnseenRef.current.add(id))
-    queueMicrotask(() => {
-      setSessionNewIds((prev) => {
-        let changed = false
-        const next = new Set(prev)
-        for (const id of newlyUnseen) {
-          if (!next.has(id)) {
-            next.add(id)
-            changed = true
-          }
-        }
-        return changed ? next : prev
+    try {
+      await sendMark(ids, 'seen')
+      ids.forEach((id) => viewedUnseenRef.current.delete(id))
+      await client.invalidateQueries({
+        queryKey: ['account', 'notifications', user._id],
       })
-    })
+    } catch {
+      // Keep the receipts and retry when the panel is next closed.
+      setError(ar ? 'تعذر تحديث الإشعارات' : 'Could not update notifications')
+    }
+  }, [ar, client, sendMark, user._id])
+
+  // Only record rows that actually enter the dialog viewport. Defer Seen until close.
+  useEffect(() => {
+    if (!open || !listRef.current) return
+    const rows = [...listRef.current.querySelectorAll('[data-notification-id]')]
+    const unseen = new Set(
+      (query.data?.items || [])
+        .filter((n) => !n.seenAt && !n.readAt)
+        .map((n) => n._id)
+    )
+    const viewed = (node) => {
+      const id = node.dataset.notificationId
+      if (unseen.has(id)) viewedUnseenRef.current.add(id)
+    }
+    queueMicrotask(() =>
+      setSessionNewIds((prev) => new Set([...prev, ...unseen]))
+    )
+    if (!window.IntersectionObserver) {
+      rows.forEach(viewed)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) viewed(entry.target)
+        })
+      },
+      { root: listRef.current.closest('dialog'), threshold: 0.5 }
+    )
+    rows.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
   }, [open, query.data])
 
-  // Flush any viewed unseen notifications on unmount (e.g. route change/logout)
-  useEffect(() => {
-    return () => {
-      flushViewedAsSeen()
-      clearTimeout(toastCloseTimerRef.current)
-    }
-  }, [flushViewedAsSeen])
+  useEffect(() => () => clearTimeout(toastCloseTimerRef.current), [])
 
   const closeDialog = useCallback(() => {
     setOpen(false)
     setSessionNewIds(new Set())
     setSessionReadIds(new Set())
-    flushViewedAsSeen()
+    void flushViewedAsSeen()
   }, [flushViewedAsSeen])
 
   const markRead = useCallback(
@@ -299,6 +329,10 @@ export default function NotificationBell() {
           })
         }
       } catch {
+        ids.forEach((id) => readInSessionRef.current.delete(id))
+        setSessionReadIds(
+          (prev) => new Set([...prev].filter((id) => !ids.includes(id)))
+        )
         setError(ar ? 'تعذر تحديث الإشعارات' : 'Could not update notifications')
       }
     },
@@ -317,8 +351,8 @@ export default function NotificationBell() {
 
   // Pop up toast + play sound when a newer unseen notification arrives while browsing
   useEffect(() => {
-    if (!query.data || page !== 1) return
-    const newest = query.data.items[0]
+    if (!latest.data) return
+    const newest = latest.data.items[0]
     if (
       seenNewestRef.current &&
       newest &&
@@ -343,7 +377,7 @@ export default function NotificationBell() {
       }
     }
     seenNewestRef.current = newest?._id || 'empty'
-  }, [query.data, page, user?._id])
+  }, [latest.data, user._id])
 
   // Auto-fade toast after 5s unless hovered/focused
   useEffect(() => {
@@ -352,10 +386,8 @@ export default function NotificationBell() {
     return () => clearTimeout(timer)
   }, [toast, toastPaused, dismissToast])
 
-  if (!user) return null
-
   const items = query.data?.items || []
-  const unreadCount = query.data?.unread || 0
+  const unreadCount = latest.data?.unread || 0
   const hasUnreadOnPage = items.some(
     (n) => !n.readAt && !sessionReadIds.has(n._id)
   )
@@ -376,8 +408,11 @@ export default function NotificationBell() {
             ? `الإشعارات، ${unreadCount} غير مقروءة`
             : `Notifications, ${unreadCount} unread`
         }
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => {
           setError('')
+          setPage(1)
           setOpen(true)
         }}
       >
@@ -429,7 +464,7 @@ export default function NotificationBell() {
             )}
 
             {items.length > 0 && (
-              <div className="notification-list">
+              <div className="notification-list" ref={listRef}>
                 {items.map((n) => {
                   const state = itemState(n)
                   const isRead = state === 'read'
@@ -535,46 +570,48 @@ export default function NotificationBell() {
         </ProfileDialog>
       )}
 
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`notification-toast ${toast.closing ? 'is-closing' : ''}`}
-          dir={ar ? 'rtl' : 'ltr'}
-          onMouseEnter={() => setToastPaused(true)}
-          onMouseLeave={() => setToastPaused(false)}
-          onFocusCapture={() => setToastPaused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setToastPaused(false)
-            }
-          }}
-        >
-          <span className="notification-toast-icon" aria-hidden="true">
-            <BlackHoleIcon size={16} />
-          </span>
-          <Link
-            to={toast.item.url}
-            className="notification-toast-link"
-            onClick={() => {
-              markRead([toast.item._id])
-              clearTimeout(toastCloseTimerRef.current)
-              setToast(null)
+      {toast &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className={`notification-toast ${toast.closing ? 'is-closing' : ''}`}
+            dir={ar ? 'rtl' : 'ltr'}
+            onMouseEnter={() => setToastPaused(true)}
+            onMouseLeave={() => setToastPaused(false)}
+            onFocusCapture={() => setToastPaused(true)}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setToastPaused(false)
+              }
             }}
           >
-            <NotificationAvatar actor={toast.item.actor} ar={ar} size="sm" />
-            <NotificationText notification={toast.item} ar={ar} />
-          </Link>
-          <button
-            type="button"
-            className="notification-toast-close"
-            aria-label={ar ? 'إغلاق' : 'Dismiss'}
-            onClick={dismissToast}
-          >
-            ×
-          </button>
-        </div>
-      )}
+            <span className="notification-toast-icon" aria-hidden="true">
+              <BlackHoleIcon size={16} />
+            </span>
+            <Link
+              to={toast.item.url}
+              className="notification-toast-link"
+              onClick={() => {
+                markRead([toast.item._id])
+                clearTimeout(toastCloseTimerRef.current)
+                setToast(null)
+              }}
+            >
+              <NotificationAvatar actor={toast.item.actor} ar={ar} size="sm" />
+              <NotificationText notification={toast.item} ar={ar} />
+            </Link>
+            <button
+              type="button"
+              className="notification-toast-close"
+              aria-label={ar ? 'إغلاق' : 'Dismiss'}
+              onClick={dismissToast}
+            >
+              ×
+            </button>
+          </div>,
+          toastHost
+        )}
     </>
   )
 }
