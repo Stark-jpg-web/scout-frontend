@@ -241,7 +241,8 @@ export async function fetchMediaDetails(
   type = 'movie',
   id,
   language = 'en-US',
-  signal
+  signal,
+  onCore
 ) {
   if (!id) {
     throw new Error('Media ID is required.')
@@ -260,13 +261,38 @@ export async function fetchMediaDetails(
     ? data.videos
     : data.videos?.results || []
 
-  if (language.startsWith('ar')) {
+  const missing = (row) =>
+    !(row.title || row.name)?.trim() || !row.overview?.trim()
+  const needRecommendations = data.recommendations?.results?.some(missing)
+  const needSimilar = data.similar?.results?.some(missing)
+  const needVideos = rawVideos.length === 0
+  const needFallback =
+    missing(data) ||
+    data.seasons?.some(missing) ||
+    needRecommendations ||
+    needSimilar ||
+    needVideos ||
+    !data.tagline?.trim()
+  if (language.startsWith('ar') && needFallback) {
+    onCore?.({
+      ...data,
+      videos: rawVideos,
+      recommendations: data.recommendations && { ...data.recommendations },
+      similar: data.similar && { ...data.similar },
+    })
     try {
+      const append = [
+        needVideos && 'videos',
+        needRecommendations && 'recommendations',
+        needSimilar && 'similar',
+      ]
+        .filter(Boolean)
+        .join(',')
       const enData = await apiFetch(
         `/${type}/${id}`,
         {
           language: 'en-US',
-          append_to_response: 'videos,credits,recommendations,similar',
+          ...(append ? { append_to_response: append } : {}),
           include_video_language: 'en,null',
         },
         signal
@@ -324,11 +350,26 @@ export async function fetchMediaDetails(
         })
       }
     } catch (err) {
+      if (signal?.aborted) throw err
       console.warn('English details fallback failed:', err)
     }
   }
 
   data.videos = rawVideos
+  return data
+}
+
+// Profile cards need only basic metadata, without the expensive details bundle.
+export async function fetchMediaCompact(type, id, language, signal) {
+  const data = await apiFetch(`/${type}/${id}`, { language }, signal)
+  if (language.startsWith('ar') && !(data.title || data.name)?.trim()) {
+    const en = await apiFetch(`/${type}/${id}`, { language: 'en-US' }, signal)
+    return {
+      ...data,
+      title: data.title || en.title,
+      name: data.name || en.name,
+    }
+  }
   return data
 }
 
@@ -344,8 +385,12 @@ export async function fetchTvSeason(
     language,
   })
 
-  // Comprehensive fallback for Arabic to English
-  if (language.startsWith('ar')) {
+  // Fetch an English season only when some localized details are missing.
+  const incomplete = (row) => !row.name?.trim() || !row.overview?.trim()
+  if (
+    language.startsWith('ar') &&
+    (incomplete(data) || data.episodes?.some(incomplete))
+  ) {
     try {
       const enData = await apiFetch(`/tv/${tvId}/season/${seasonNumber}`, {
         language: 'en-US',

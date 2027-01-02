@@ -1,3 +1,6 @@
+import { notifyMedia } from '../utils/notifyMedia'
+import { sessionKey } from '../hooks/useSession'
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -84,7 +87,7 @@ function Shelf({ query, title, L }) {
     <section className="profile-stack">
       <h2 className="text-xl font-bold">{title}</h2>
       {query.isPending ? (
-        <p>{L('Loading…', 'جارٍ التحميل…')}</p>
+        <LoadingSkeleton variant="rows" />
       ) : query.isError ? (
         <button className="profile-button" onClick={() => query.refetch()}>
           {L('Retry', 'إعادة المحاولة')}
@@ -314,14 +317,58 @@ function Detail({ id, user, L }) {
     if (busy) return
     setBusy(true)
     setError('')
+    const key = ['lists', user?._id || 'guest', '/' + id + '?page=' + page]
+    const sameSession = () => client.getQueryData(sessionKey)?._id === user?._id
+    await client.cancelQueries({ queryKey: key })
+    const previous = client.getQueryData(key)
+    const entries = [...list.entries]
+    const index = entries.findIndex((e) => e._id === body.entryId)
+    const nextIndex = index + (body.direction === 'up' ? -1 : 1)
+    const optimistic =
+      index >= 0 &&
+      (body.action === 'note' ||
+        body.action === 'remove' ||
+        (body.action === 'move' &&
+          nextIndex >= 0 &&
+          nextIndex < entries.length))
+    if (optimistic && previous) {
+      if (body.action === 'note')
+        entries[index] = { ...entries[index], note: body.note }
+      else if (body.action === 'remove') entries.splice(index, 1)
+      else
+        [entries[index], entries[nextIndex]] = [
+          entries[nextIndex],
+          entries[index],
+        ]
+      client.setQueryData(key, {
+        ...previous,
+        list: {
+          ...list,
+          entries,
+          count: list.count - Number(body.action === 'remove'),
+          revision: list.revision + 1,
+        },
+      })
+    }
     try {
       await scoutRequest('/lists/' + id, {
         method: 'PATCH',
         body: { ...body, revision: list.revision },
       })
-      await client.invalidateQueries({ queryKey: ['lists'] })
-      setDialog('')
+      if (sameSession()) {
+        setDialog('')
+        if (optimistic)
+          void client.invalidateQueries({ queryKey: ['lists', user._id] })
+        else await client.invalidateQueries({ queryKey: ['lists', user._id] })
+      }
     } catch (e) {
+      if (!sameSession()) throw e
+      if (optimistic && previous) {
+        client.setQueryData(key, previous)
+        notifyMedia('actionFailed', null, 'error', user._id)
+        void query.refetch()
+        throw e
+      }
       setError(
         e.status === 409
           ? L(
@@ -336,8 +383,7 @@ function Detail({ id, user, L }) {
       setBusy(false)
     }
   }
-  if (query.isPending)
-    return <p role="status">{L('Loading…', 'جارٍ التحميل…')}</p>
+  if (query.isPending) return <LoadingSkeleton variant="rows" />
   if (!list || query.isError)
     return (
       <div className="profile-stack">
@@ -521,9 +567,7 @@ function Detail({ id, user, L }) {
             className="profile-stack"
             onSubmit={(e) => {
               e.preventDefault()
-              edit({ action: 'note', entryId: entry._id, note }).catch(
-                () => {}
-              )
+              edit({ action: 'note', entryId: entry._id, note }).catch(() => {})
             }}
           >
             <label className="profile-field">

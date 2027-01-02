@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import AccountNotice from '../components/account/AccountNotice'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -115,7 +116,7 @@ function FavoritesPage() {
       />
 
       {isPending ? (
-        <p role="status">{t('general.loading', 'Loading…')}</p>
+        <LoadingSkeleton variant="cards" />
       ) : isFavoritesEmpty ? (
         <EmptyState
           title={t('favorites.emptyFavoritesTitle')}

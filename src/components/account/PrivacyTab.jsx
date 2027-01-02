@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import UserIdentity from './UserIdentity'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -166,7 +167,7 @@ export default function PrivacyTab({ user, ar }) {
           </button>
         ))}
       </div>
-      {records.isPending && <p>{ar ? 'جارٍ التحميل' : 'Loading'}</p>}
+      {records.isPending && <LoadingSkeleton count={3} />}
       {records.isError && (
         <button onClick={() => records.refetch()}>
           {ar ? 'إعادة المحاولة' : 'Retry'}

@@ -1,6 +1,7 @@
 import WatchedButton from '../components/media/WatchedButton'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useSession } from '../hooks/useSession'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -57,17 +58,26 @@ function MediaDetailsPage() {
     openMediaDetail(navigate, targetMedia, mediaType)
   }
   const [isTrailerOpen, setTrailerOpen] = useState(false)
-  const scoutRatings = useQuery({
-    queryKey: ['discussions', mediaType, id, 'rating-stats'],
-    queryFn: () =>
-      scoutRequest(`/discussions/media/${mediaType}/${id}`).then(
-        (response) => response.data.ratingStats
-      ),
-    enabled: !!mediaType && !!id,
+  const session = useSession()
+  const scoutRatings = useInfiniteQuery({
+    queryKey: [
+      'discussions',
+      mediaType,
+      Number(id),
+      'threads',
+      session.data?._id || 'guest',
+    ],
+    queryFn: ({ pageParam, signal }) =>
+      scoutRequest(`/discussions/media/${mediaType}/${id}?page=${pageParam}`, {
+        signal,
+      }).then((r) => r.data),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    enabled: !!mediaType && !!id && !session.isPending,
     staleTime: 30000,
   })
-  const scoutRating = scoutRatings.data?.average || 0
-  const scoutRatingCount = scoutRatings.data?.count || 0
+  const scoutRating = scoutRatings.data?.pages[0]?.ratingStats?.average || 0
+  const scoutRatingCount = scoutRatings.data?.pages[0]?.ratingStats?.count || 0
 
   const title =
     media?.title ||

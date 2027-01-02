@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import { useState } from 'react'
 import ReportQueue from '../components/account/ReportQueue'
 import { Link, Navigate } from 'react-router-dom'
@@ -60,9 +61,7 @@ function AccountDetail({ id, session, ar, close }) {
         if (!busy) close()
       }}
     >
-      {detail.isPending && (
-        <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
-      )}
+      {detail.isPending && <LoadingSkeleton variant="rows" />}
       {detail.isError && (
         <button className="profile-button" onClick={() => detail.refetch()}>
           {ar ? 'إعادة المحاولة' : 'Retry'}

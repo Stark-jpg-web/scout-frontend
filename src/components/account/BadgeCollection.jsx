@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { accountRequest } from '../../services/accountApi'
@@ -33,8 +34,7 @@ export default function BadgeCollection({ user }) {
       ])
     },
   })
-  if (query.isPending)
-    return <p role="status">{ar ? 'جارٍ تحميل الشارات…' : 'Loading badges…'}</p>
+  if (query.isPending) return <LoadingSkeleton count={3} />
   if (query.isError)
     return (
       <button className="profile-button" onClick={() => query.refetch()}>

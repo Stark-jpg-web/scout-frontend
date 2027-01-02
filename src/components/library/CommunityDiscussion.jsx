@@ -1,3 +1,5 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
+import MentionInput, { MentionText } from './MentionInput'
 import BadgePill from '../account/BadgePill'
 import { requireAccount } from '../../utils/requireAccount'
 import { useState, useEffect, useRef } from 'react'
@@ -9,7 +11,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { useSession } from '../../hooks/useSession'
+import { useSession, sessionKey } from '../../hooks/useSession'
+import { notifyMedia } from '../../utils/notifyMedia'
 import useLibrary from '../../hooks/useLibrary'
 import useStore from '../../store/useStore'
 import { getMediaType, mediaKey } from '../../utils/mediaIdentity'
@@ -59,12 +62,24 @@ function CommentCard(props) {
   return <CommentBody {...props} />
 }
 
-function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
+function CommentBody({
+  comment,
+  media,
+  user,
+  ar,
+  refresh,
+  reply = false,
+  onReply,
+}) {
+  const cache = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(comment.content || '')
   const [spoiler, setSpoiler] = useState(!!comment.containsSpoilers)
   const [repliesExpanded, setShowReplies] = useState(null)
   const [replyText, setReplyText] = useState('')
+  const [replyTarget, setReplyTarget] = useState(null)
+  const replyInput = useRef(null)
+  const retryId = useRef(null)
   const [replySpoiler, setReplySpoiler] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -105,10 +120,12 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
       media.id,
       'replies',
       comment._id,
+      user?._id || 'guest',
     ],
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       scoutRequest(
-        `/discussions/reviews/${comment._id}/replies?page=${pageParam}`
+        `/discussions/reviews/${comment._id}/replies?page=${pageParam}`,
+        { signal }
       ).then((r) => r.data),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -149,10 +166,62 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
     setError('')
     try {
       await task()
-      await refresh()
+      void refresh()
     } catch (err) {
       setError(ar ? 'تعذر إتمام الطلب. حاول مجدداً.' : err.message)
     } finally {
+      setBusy(false)
+    }
+  }
+  const react = async (reaction) => {
+    if (!user) return requireAccount('reaction')
+    if (busy) return
+    setBusy(true)
+    const active = comment.viewerReaction !== reaction
+    const next = { ...comment.reactions }
+    if (comment.viewerReaction)
+      next[comment.viewerReaction] = Math.max(
+        0,
+        (next[comment.viewerReaction] || 0) - 1
+      )
+    if (active) next[reaction] = (next[reaction] || 0) + 1
+    const prefix = ['discussions', getMediaType(media), media.id]
+    const patch = (fields) => {
+      for (const [key, data] of cache.getQueriesData({ queryKey: prefix })) {
+        if (!data?.pages) continue
+        cache.setQueryData(
+          key,
+          (old) =>
+            old && {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                comments: page.comments.map((item) =>
+                  item._id === comment._id ? { ...item, ...fields } : item
+                ),
+              })),
+            }
+        )
+      }
+    }
+    await cache.cancelQueries({ queryKey: prefix })
+    patch({ reactions: next, viewerReaction: active ? reaction : null })
+    try {
+      await scoutRequest(`/discussions/${kind}/${comment._id}/reactions`, {
+        method: 'POST',
+        body: { reaction, active },
+      })
+    } catch {
+      if (cache.getQueryData(sessionKey)?._id === user._id) {
+        patch({
+          reactions: comment.reactions,
+          viewerReaction: comment.viewerReaction,
+        })
+        notifyMedia('actionFailed', null, 'error', user._id)
+      }
+    } finally {
+      if (cache.getQueryData(sessionKey)?._id === user._id)
+        void cache.invalidateQueries({ queryKey: prefix })
       setBusy(false)
     }
   }
@@ -270,11 +339,12 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
             >
               <label className="profile-field">
                 {ar ? 'تعديل التعليق' : 'Edit comment'}
-                <textarea
+                <MentionInput
+                  ar={ar}
                   required
                   rows="3"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={setText}
                 />
               </label>
               <label className="flex items-center gap-2 text-sm">
@@ -304,10 +374,20 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                 <summary>
                   ⚠ {ar ? 'كشف تعليق يحتوي على حرق' : 'Reveal spoiler comment'}
                 </summary>
-                <p>{comment.content}</p>
+                <p>
+                  <MentionText
+                    content={comment.content}
+                    mentions={comment.mentions}
+                  />
+                </p>
               </details>
             ) : (
-              <p className="community-content">{comment.content}</p>
+              <p className="community-content">
+                <MentionText
+                  content={comment.content}
+                  mentions={comment.mentions}
+                />
+              </p>
             )
           ) : (
             <p className="text-xs italic text-muted">
@@ -348,22 +428,22 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                         ? arabic
                         : en
                   }
-                  onClick={() =>
-                    !user
-                      ? requireAccount('reaction')
-                      : act(() =>
-                          scoutRequest(
-                            `/discussions/${kind}/${comment._id}/reactions`,
-                            { method: 'POST', body: { reaction } }
-                          )
-                        )
-                  }
+                  onClick={() => react(reaction)}
                 >
                   {emoji}
                   <span>{comment.reactions?.[reaction] || 0}</span>
                 </button>
               ))}
             </div>
+            {reply && user && onReply && !comment.blocked && (
+              <button
+                type="button"
+                className="profile-text-button"
+                onClick={() => onReply(comment)}
+              >
+                {ar ? 'رد' : 'Reply'}
+              </button>
+            )}
             {mine && (
               <div className="flex gap-3">
                 <button
@@ -548,9 +628,7 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
           </button>
           {showReplies && (
             <div className="community-thread">
-              {replies.isPending && (
-                <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
-              )}
+              {replies.isPending && <LoadingSkeleton variant="rows" />}
               {replies.isError && (
                 <button
                   className="profile-button"
@@ -570,6 +648,17 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                     ar={ar}
                     refresh={refresh}
                     reply
+                    onReply={(target) => {
+                      setReplyTarget(target)
+                      setReplyText(
+                        (old) =>
+                          (target.user?.username
+                            ? '@' + target.user.username + ' '
+                            : '') + old
+                      )
+                      retryId.current = null
+                      requestAnimationFrame(() => replyInput.current?.focus())
+                    }}
                   />
                 ))}
               {replies.hasNextPage && (
@@ -596,25 +685,51 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                             method: 'POST',
                             body: {
                               content: replyText,
+                              clientId: (retryId.current ||=
+                                crypto.randomUUID()),
+                              ...(replyTarget
+                                ? { replyToReplyId: replyTarget._id }
+                                : {}),
                               containsSpoilers: replySpoiler,
                             },
                           }
                         )
+                        retryId.current = null
+                        setReplyTarget(null)
                         setReplyText('')
                         setReplySpoiler(false)
                       })
                     }}
                   >
                     <label className="profile-field">
-                      {ar ? `رد على ${name}` : `Reply to ${name}`}
-                      <textarea
+                      {ar
+                        ? `رد على ${replyTarget?.user?.username || name}`
+                        : `Reply to ${replyTarget?.user?.username || name}`}
+                      <MentionInput
+                        ar={ar}
+                        inputRef={replyInput}
                         required
                         rows="2"
                         value={replyText}
-                        onChange={(e) => setReplyText(e.target.value)}
+                        onChange={(v) => {
+                          setReplyText(v)
+                          retryId.current = null
+                        }}
                         placeholder={ar ? 'أضف فكرتك…' : 'Add your take…'}
                       />
                     </label>
+                    {replyTarget && (
+                      <button
+                        type="button"
+                        className="profile-text-button"
+                        onClick={() => {
+                          setReplyTarget(null)
+                          retryId.current = null
+                        }}
+                      >
+                        {ar ? 'إلغاء الرد الموجه' : 'Cancel reply target'}
+                      </button>
+                    )}
                     <div className="flex flex-wrap justify-between gap-3 items-center">
                       <label className="text-xs flex gap-2 items-center">
                         <input
@@ -669,8 +784,9 @@ export default function CommunityDiscussion({
   const root = `/discussions/media/${type}/${media.id}`
   const threads = useInfiniteQuery({
     queryKey: [...key, 'threads', user?._id || 'guest'],
-    queryFn: ({ pageParam }) =>
-      scoutRequest(`${root}?page=${pageParam}`).then((r) => r.data),
+    queryFn: ({ pageParam, signal }) =>
+      scoutRequest(`${root}?page=${pageParam}`, { signal }).then((r) => r.data),
+    staleTime: 30000,
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   })
@@ -682,7 +798,9 @@ export default function CommunityDiscussion({
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
-      queryClient.invalidateQueries({ queryKey: ['account', user?._id] }),
+      queryClient.invalidateQueries({
+        queryKey: ['account', user?._id, 'stats'],
+      }),
       queryClient.invalidateQueries({
         queryKey: ['public-profile'],
         refetchType: 'none',
@@ -695,7 +813,7 @@ export default function CommunityDiscussion({
     setError('')
     try {
       await task()
-      await refresh()
+      void refresh()
     } catch (err) {
       setError(ar ? 'تعذر الحفظ. حاول مجدداً.' : err.message)
     } finally {
@@ -856,10 +974,11 @@ export default function CommunityDiscussion({
                 {ar
                   ? `مراجعتك لـ ${title} (التعليق اختياري)`
                   : `Your take on ${title} (comment optional)`}
-                <textarea
+                <MentionInput
+                  ar={ar}
                   rows="4"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={setText}
                   placeholder={
                     ar
                       ? 'مشهد لا تنساه؟ نهاية أدهشتك؟ أو اختر تقييماً فقط وانشر…'

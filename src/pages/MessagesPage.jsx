@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import {
@@ -27,7 +28,7 @@ export default function MessagesPage() {
   const [search] = useSearchParams()
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
-  if (isPending) return <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
+  if (isPending) return <LoadingSkeleton variant="rows" />
   if (!user)
     return (
       <Link to="/login" className="profile-primary">
@@ -319,9 +320,7 @@ function Messenger({ user, ar }) {
             </button>
           ))}
         </div>
-        {inbox.isPending && (
-          <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
-        )}
+        {inbox.isPending && <LoadingSkeleton variant="rows" />}
         {inbox.isError && (
           <button className="profile-button" onClick={() => inbox.refetch()}>
             {ar ? 'إعادة المحاولة' : 'Retry'}

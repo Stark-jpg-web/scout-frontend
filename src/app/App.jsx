@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import './App.css'
@@ -25,11 +26,7 @@ const PrivacyPage = lazy(() => import('../pages/PrivacyPage.jsx'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'))
 
 function PageFallback() {
-  return (
-    <div className="min-h-[50vh] w-full flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-    </div>
-  )
+  return <LoadingSkeleton variant="cards" count={8} />
 }
 
 function App() {

@@ -363,6 +363,7 @@
     "later": "Maybe later"
   },
   "notifications": {
+    "actionFailed": "Could not save your change. Please try again.",
     "label": "Scout notification",
     "thisTitle": "this title",
     "favoriteAdded": "You favorited {{title}}.",

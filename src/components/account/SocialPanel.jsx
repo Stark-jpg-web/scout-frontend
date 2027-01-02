@@ -1,8 +1,10 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import UserIdentity from './UserIdentity'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSession } from '../../hooks/useSession'
+import { useSession, sessionKey } from '../../hooks/useSession'
+import { notifyMedia } from '../../utils/notifyMedia'
 import { scoutRequest } from '../../services/scoutApi'
 import ProfileDialog from './ProfileDialog'
 export default function SocialPanel({
@@ -25,7 +27,9 @@ export default function SocialPanel({
     [busy, setBusy] = useState(false)
   const summary = useQuery({
     queryKey: ['social', viewer?._id, id],
-    queryFn: () => scoutRequest('/social/' + id).then((r) => r.data),
+    queryFn: ({ signal }) =>
+      scoutRequest('/social/' + id, { signal }).then((r) => r.data),
+    staleTime: 15000,
     enabled: !!id,
   })
   const users = useQuery({
@@ -44,16 +48,120 @@ export default function SocialPanel({
   async function action(name) {
     setBusy(true)
     setError('')
+    const viewerId = viewer?._id
+    const key = ['social', viewerId, id]
+    const ownKey = ['social', viewerId, viewerId]
+    const currentSession = () =>
+      client.getQueryData(sessionKey)?._id === viewerId
+    const optimistic =
+      ['follow', 'unfollow', 'cancel'].includes(name) &&
+      (name !== 'follow' ||
+        ['everyone', 'approval'].includes(summary.data?.followMode))
+    let previous,
+      beforeOwn,
+      delta = 0
+    if (optimistic) {
+      await Promise.all([
+        client.cancelQueries({ queryKey: key }),
+        client.cancelQueries({ queryKey: ownKey }),
+      ])
+      previous = client.getQueryData(key)
+      beforeOwn = client.getQueryData(ownKey)
+      if (previous && currentSession()) {
+        const status =
+          name === 'follow'
+            ? previous.followMode === 'approval'
+              ? 'pending'
+              : 'accepted'
+            : 'none'
+        delta =
+          Number(status === 'accepted') - Number(previous.status === 'accepted')
+        client.setQueryData(key, {
+          ...previous,
+          status,
+          followers:
+            previous.followers == null
+              ? previous.followers
+              : Math.max(0, previous.followers + delta),
+        })
+        if (beforeOwn?.following != null)
+          client.setQueryData(ownKey, (old) => ({
+            ...old,
+            following: Math.max(0, old.following + delta),
+          }))
+      }
+    }
     try {
-      await scoutRequest('/social/' + id + '/' + name, { method: 'POST' })
-      await client.invalidateQueries({
-        predicate: (q) =>
-          ['social', 'public-profile', 'discussions', 'account', 'lists'].includes(
-            q.queryKey[0]
-          ),
+      const response = await scoutRequest('/social/' + id + '/' + name, {
+        method: 'POST',
       })
+      if (!currentSession()) return
+      if (optimistic && response?.data?.status) {
+        const displayed = client.getQueryData(key)
+        if (displayed && beforeOwn?.following != null) {
+          const correction =
+            Number(response.data.status === 'accepted') -
+            Number(displayed.status === 'accepted')
+          if (correction)
+            client.setQueryData(
+              ownKey,
+              (old) =>
+                old && {
+                  ...old,
+                  following: Math.max(0, old.following + correction),
+                }
+            )
+        }
+        client.setQueryData(
+          key,
+          (current) =>
+            current && {
+              ...current,
+              status: response.data.status,
+              followers:
+                current.followers == null
+                  ? current.followers
+                  : Math.max(
+                      0,
+                      current.followers +
+                        Number(response.data.status === 'accepted') -
+                        Number(current.status === 'accepted')
+                    ),
+            }
+        )
+      }
+      if (optimistic) {
+        void client.invalidateQueries({ queryKey: key })
+        void client.invalidateQueries({ queryKey: ownKey })
+        void client.invalidateQueries({
+          predicate: (q) => ['public-profile', 'lists'].includes(q.queryKey[0]),
+        })
+      } else {
+        await client.invalidateQueries({
+          predicate: (q) =>
+            [
+              'social',
+              'public-profile',
+              'discussions',
+              'account',
+              'lists',
+            ].includes(q.queryKey[0]),
+        })
+      }
     } catch (e) {
-      setError(ar ? 'تعذر تنفيذ الإجراء. حاول مجدداً.' : e.message)
+      if (!currentSession()) return
+      if (optimistic) {
+        if (previous) client.setQueryData(key, previous)
+        if (beforeOwn?.following != null)
+          client.setQueryData(
+            ownKey,
+            (old) =>
+              old && { ...old, following: Math.max(0, old.following - delta) }
+          )
+        notifyMedia('actionFailed', null, 'error', viewerId)
+        void client.invalidateQueries({ queryKey: key })
+        void client.invalidateQueries({ queryKey: ownKey })
+      } else setError(ar ? 'تعذر تنفيذ الإجراء. حاول مجدداً.' : e.message)
     } finally {
       setBusy(false)
     }
@@ -74,7 +182,9 @@ export default function SocialPanel({
     </button>
   )
   const showPrimaryRow =
-    showStats || !viewer || (!!viewer && !own && !!summary.data && !summary.data.blocked)
+    showStats ||
+    !viewer ||
+    (!!viewer && !own && !!summary.data && !summary.data.blocked)
   return (
     <section className="social-panel space-y-3">
       {/* Row 1: Followers/Following (when inline), Message, Follow */}
@@ -172,9 +282,7 @@ export default function SocialPanel({
           }
           onClose={closeList}
         >
-          {users.isPending && (
-            <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>
-          )}
+          {users.isPending && <LoadingSkeleton variant="rows" />}
           {users.isError && (
             <p role="alert">{ar ? 'القائمة غير متاحة' : 'List unavailable'}</p>
           )}
@@ -214,7 +322,10 @@ export default function SocialPanel({
           {users.data?.users.length === 0 && (
             <p>{ar ? 'القائمة فارغة' : 'No accounts yet'}</p>
           )}
-          <div className="flex gap-3" hidden={page===1&&!users.data?.hasMore}>
+          <div
+            className="flex gap-3"
+            hidden={page === 1 && !users.data?.hasMore}
+          >
             <button disabled={page === 1} onClick={() => setPage(page - 1)}>
               {ar ? 'السابق' : 'Previous'}
             </button>

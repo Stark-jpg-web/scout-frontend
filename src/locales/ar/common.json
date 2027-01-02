@@ -363,6 +363,7 @@
     "later": "لاحقاً"
   },
   "notifications": {
+    "actionFailed": "تعذر حفظ التغيير. حاول مجدداً.",
     "label": "إشعار Scout",
     "thisTitle": "هذا العمل",
     "favoriteAdded": "أضفت «{{title}}» إلى مفضلتك.",

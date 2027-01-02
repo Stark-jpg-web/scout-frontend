@@ -6,7 +6,9 @@ export default function FollowStats({ id, ar, onOpen }) {
   const { data: viewer } = useSession()
   const summary = useQuery({
     queryKey: ['social', viewer?._id, id],
-    queryFn: () => scoutRequest('/social/' + id).then((r) => r.data),
+    queryFn: ({ signal }) =>
+      scoutRequest('/social/' + id, { signal }).then((r) => r.data),
+    staleTime: 15000,
     enabled: !!id,
   })
   if (!id) return null

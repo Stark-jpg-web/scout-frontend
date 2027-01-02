@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../components/ui/LoadingSkeleton'
 import WatchedHistory from '../components/account/WatchedHistory'
 import FollowStats from '../components/account/FollowStats'
 import ActivityTimeline from '../components/account/ActivityTimeline'
@@ -14,7 +15,7 @@ import { accountRequest } from '../services/accountApi'
 import { avatarUrl } from '../services/profileApi'
 import {
   fetchGenres,
-  fetchMediaDetails,
+  fetchMediaCompact,
   searchMedia,
 } from '../services/tmdb/movieApi'
 import { useDebounce } from '../hooks/useDebounce'
@@ -98,7 +99,7 @@ export default function ProfilePage() {
   const attachedDetails = useQuery({
     queryKey: ['profile-title', attached?.media_type, attached?.id, language],
     queryFn: () =>
-      fetchMediaDetails(attached.media_type, attached.id, language),
+      fetchMediaCompact(attached.media_type, attached.id, language),
     enabled: !!attached?.id && !attached?.title,
   })
   const stats = useQuery({
@@ -154,7 +155,10 @@ export default function ProfilePage() {
   const favorites = useQueries({
     queries: favoriteSpecs.map(([type, id]) => ({
       queryKey: ['profile-title', type, id, language],
-      queryFn: () => fetchMediaDetails(type, id, language),
+      queryFn: ({ signal }) => fetchMediaCompact(type, id, language, signal),
+      enabled:
+        tab === 'overview' || tab === 'favorites' || dialog === 'favorites',
+
       staleTime: 300000,
     })),
   })
@@ -206,7 +210,7 @@ export default function ProfilePage() {
       language,
     ],
     queryFn: () =>
-      fetchMediaDetails(activeStatus.mediaType, activeStatus.mediaId, language),
+      fetchMediaCompact(activeStatus.mediaType, activeStatus.mediaId, language),
     enabled: !!activeStatus?.mediaId && !activeStatus?.mediaTitle,
     staleTime: 300000,
   })
@@ -553,12 +557,7 @@ export default function ProfilePage() {
     )
   })
 
-  if (isPending)
-    return (
-      <div role="status" className="profile-loading">
-        {L('Loading your profile…', 'جارٍ تحميل ملفك…')}
-      </div>
-    )
+  if (isPending) return <LoadingSkeleton variant="profile" />
   if (isError)
     return (
       <section className="profile-loading">

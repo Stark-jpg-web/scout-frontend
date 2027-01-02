@@ -9,7 +9,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { accountRequest } from '../services/accountApi'
 import { avatarUrl } from '../services/profileApi'
-import { fetchGenres, fetchMediaDetails } from '../services/tmdb/movieApi'
+import { fetchGenres, fetchMediaCompact } from '../services/tmdb/movieApi'
 import BadgePill from '../components/account/BadgePill'
 import ShareButton from '../components/ui/ShareButton'
 import AdminDeleteAccount from '../components/account/AdminDeleteAccount'
@@ -34,10 +34,13 @@ export default function PublicProfilePage() {
   const query = useQuery({
     queryKey: ['public-profile', username, viewer?._id || 'guest'],
     queryFn: ({ signal }) =>
-      accountRequest(`/profile/${encodeURIComponent(username)}`, {
-        method: 'GET',
-        signal,
-      }),
+      accountRequest(
+        `/profile/${encodeURIComponent(username)}?includeActivity=false`,
+        {
+          method: 'GET',
+          signal,
+        }
+      ),
     enabled: !sessionPending && !sessionError,
     retry: false,
   })
@@ -49,7 +52,8 @@ export default function PublicProfilePage() {
   const titles = useQueries({
     queries: picks.map(([type, id]) => ({
       queryKey: ['profile-title', type, id, language],
-      queryFn: () => fetchMediaDetails(type, id, language),
+      queryFn: ({ signal }) => fetchMediaCompact(type, id, language, signal),
+
       staleTime: 300000,
     })),
   })
@@ -62,7 +66,7 @@ export default function PublicProfilePage() {
   const statusMediaType = user?.status?.mediaType
   const statusDetails = useQuery({
     queryKey: ['profile-title', statusMediaType, statusMediaId, language],
-    queryFn: () => fetchMediaDetails(statusMediaType, statusMediaId, language),
+    queryFn: () => fetchMediaCompact(statusMediaType, statusMediaId, language),
     enabled: !!statusMediaId && !!statusMediaType && !user?.status?.mediaTitle,
     staleTime: 300000,
   })
