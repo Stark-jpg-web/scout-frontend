@@ -111,6 +111,7 @@ function notificationAction(type, hasActor, ar) {
         moderation: ar
           ? 'حذف تعليقاً بعد بلاغ'
           : 'deleted a comment after a report',
+        badge: ar ? 'منحك' : 'awarded you the',
       }[type] || (ar ? 'أرسل إشعاراً جديداً' : 'sent a new notification')
     )
   }
@@ -125,6 +126,7 @@ function notificationAction(type, hasActor, ar) {
       moderation: ar
         ? 'تم حذف تعليق بعد بلاغ'
         : 'A comment was deleted after a report',
+      badge: ar ? 'حصلت على شارة جديدة' : 'You received a new badge',
     }[type] || (ar ? 'إشعار جديد' : 'New notification')
   )
 }
@@ -145,6 +147,33 @@ function NotificationAvatar({ actor, ar, size = 'md' }) {
   )
 }
 
+function NotificationBadge({ badge, ar }) {
+  const lang = ar ? 'ar' : 'en'
+  const name = badge.name?.[lang] || badge.name?.en || badge.key || ''
+  const edition = badge.editionNumber
+    ? ` #${String(badge.editionNumber).padStart(2, '0')}/50`
+    : ''
+  return (
+    <span
+      className="notification-badge-award"
+      data-rarity={badge.rarity}
+      title={badge.description?.[lang]}
+    >
+      <span className="notification-badge-award-icon" aria-hidden="true">
+        {badge.key === 'scout' ? (
+          <img src="/scout-mark.webp" alt="" width="16" height="16" />
+        ) : (
+          badge.icon
+        )}
+      </span>
+      <span className="notification-badge-award-name">
+        {name}
+        {edition}
+      </span>
+    </span>
+  )
+}
+
 function NotificationText({ notification, ar }) {
   const showActor =
     notification.type !== 'moderation' &&
@@ -153,17 +182,27 @@ function NotificationText({ notification, ar }) {
     (notification.actor.username || notification.actor.firstName)
   const meta = actorMeta(notification.actor, ar)
   const action = notificationAction(notification.type, showActor, ar)
-  if (showActor) {
-    return (
-      <span className="notification-message">
-        <strong className="notification-actor-name">
-          <bdi>{meta.name}</bdi>
-        </strong>{' '}
-        <span className="notification-action">{action}</span>
-      </span>
-    )
-  }
-  return <span className="notification-message">{action}</span>
+  const badge =
+    notification.type === 'badge' && notification.badge
+      ? notification.badge
+      : null
+  const message = showActor ? (
+    <span className="notification-message">
+      <strong className="notification-actor-name">
+        <bdi>{meta.name}</bdi>
+      </strong>{' '}
+      <span className="notification-action">{action}</span>
+    </span>
+  ) : (
+    <span className="notification-message">{action}</span>
+  )
+  if (!badge) return message
+  return (
+    <span className="notification-award">
+      {message}
+      <NotificationBadge badge={badge} ar={ar} />
+    </span>
+  )
 }
 
 function chunkIds(ids, size = 100) {

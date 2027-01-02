@@ -466,6 +466,52 @@ select:focus {
   font-weight: 700;
   color: var(--foreground);
 }
+.notification-award {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.notification-badge-award {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.notification-badge-award-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.notification-badge-award-icon img {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.notification-badge-award-name {
+  overflow-wrap: anywhere;
+}
+.notification-badge-award[data-rarity='unique'],
+.notification-badge-award[data-rarity='exclusive'] {
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+}
+.notification-badge-award[data-rarity='special'] {
+  border-color: #889de3;
+  background: color-mix(in srgb, #889de3 18%, var(--surface));
+}
+.notification-row.read .notification-badge-award {
+  color: var(--muted);
+}
 .notification-row.read .notification-actor-name {
   color: var(--muted);
 }

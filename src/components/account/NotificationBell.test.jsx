@@ -309,4 +309,39 @@ describe('NotificationBell', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByText('@privatearrival')).not.toBeInTheDocument()
   })
+
+  it('shows a badge award with the giver username and the badge icon', async () => {
+    mockInbox([
+      {
+        _id: 'badge-award',
+        type: 'badge',
+        url: '/profile?tab=badges',
+        createdAt: new Date().toISOString(),
+        actor: {
+          _id: 'admin-1',
+          firstName: 'Mona',
+          username: 'mona_admin',
+          avatar: { url: '' },
+        },
+        badge: {
+          key: 'critic',
+          name: { en: 'Critic', ar: 'ناقد' },
+          description: { en: 'Published 25 reviews' },
+          icon: '✍️',
+          rarity: 'rare',
+        },
+      },
+    ])
+    renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 1 unread/ })
+    )
+    expect(await screen.findByText('@mona_admin')).toBeInTheDocument()
+    expect(screen.getByText(/awarded you the/i)).toBeInTheDocument()
+    const award = document.querySelector('.notification-badge-award')
+    expect(award).toBeTruthy()
+    expect(award.textContent).toContain('Critic')
+    expect(award.textContent).toContain('✍️')
+    expect(award.closest('a')).toHaveAttribute('href', '/profile?tab=badges')
+  })
 })
