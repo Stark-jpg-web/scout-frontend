@@ -313,10 +313,12 @@ function Detail({ id, user, L }) {
     client = useQueryClient(),
     nav = useNavigate()
   const own = !!user && list?.owner?._id === user._id
+  const [pendingAdd, setPendingAdd] = useState(null)
   async function edit(body) {
     if (busy) return
     setBusy(true)
     setError('')
+    if (body.action === 'add') setPendingAdd(body.title)
     const key = ['lists', user?._id || 'guest', '/' + id + '?page=' + page]
     const sameSession = () => client.getQueryData(sessionKey)?._id === user?._id
     await client.cancelQueries({ queryKey: key })
@@ -381,6 +383,7 @@ function Detail({ id, user, L }) {
       throw e
     } finally {
       setBusy(false)
+      setPendingAdd(null)
     }
   }
   if (query.isPending) return <LoadingSkeleton variant="rows" />
@@ -543,6 +546,15 @@ function Detail({ id, user, L }) {
           title={L('Add a movie or TV show', 'أضف فيلمًا أو مسلسلًا')}
           onClose={() => setDialog('')}
         >
+          {pendingAdd && (
+            <p
+              role="status"
+              className="rounded-lg border border-border p-3"
+              dir="auto"
+            >
+              {L('Adding…', 'جارٍ الإضافة…')} {pendingAdd}
+            </p>
+          )}
           <MediaPicker
             disabled={busy}
             onSelect={(m) =>

@@ -77,6 +77,7 @@ function CommentBody({
   const [spoiler, setSpoiler] = useState(!!comment.containsSpoilers)
   const [repliesExpanded, setShowReplies] = useState(null)
   const [replyText, setReplyText] = useState('')
+  const [pendingReply, setPendingReply] = useState(null)
   const [replyTarget, setReplyTarget] = useState(null)
   const replyInput = useRef(null)
   const retryId = useRef(null)
@@ -670,6 +671,20 @@ function CommentBody({
                   {ar ? 'المزيد من الردود' : 'More replies'}
                 </button>
               )}
+              {pendingReply && (
+                <div className="community-comment opacity-80" role="status">
+                  <p className="text-xs text-muted">
+                    {ar ? 'جارٍ إرسال الرد…' : 'Sending reply…'}
+                  </p>
+                  <p className="whitespace-pre-wrap" dir="auto">
+                    {pendingReply.spoiler
+                      ? ar
+                        ? 'يحتوي على حرق'
+                        : 'Contains spoilers'
+                      : pendingReply.text}
+                  </p>
+                </div>
+              )}
               {!user ? (
                 <SignInPrompt ar={ar} />
               ) : (
@@ -678,26 +693,74 @@ function CommentBody({
                     className="profile-stack"
                     onSubmit={(e) => {
                       e.preventDefault()
+                      if (busy || !replyText.trim()) return
+                      const submitted = replyText
+                      setPendingReply({
+                        text: submitted,
+                        spoiler: replySpoiler,
+                      })
                       act(async () => {
-                        await scoutRequest(
-                          `/discussions/reviews/${comment._id}/replies`,
-                          {
-                            method: 'POST',
-                            body: {
-                              content: replyText,
-                              clientId: (retryId.current ||=
-                                crypto.randomUUID()),
-                              ...(replyTarget
-                                ? { replyToReplyId: replyTarget._id }
-                                : {}),
-                              containsSpoilers: replySpoiler,
-                            },
-                          }
-                        )
-                        retryId.current = null
-                        setReplyTarget(null)
-                        setReplyText('')
-                        setReplySpoiler(false)
+                        try {
+                          const result = await scoutRequest(
+                            `/discussions/reviews/${comment._id}/replies`,
+                            {
+                              method: 'POST',
+                              body: {
+                                content: replyText,
+                                clientId: (retryId.current ||=
+                                  crypto.randomUUID()),
+                                ...(replyTarget
+                                  ? { replyToReplyId: replyTarget._id }
+                                  : {}),
+                                containsSpoilers: replySpoiler,
+                              },
+                            }
+                          )
+                          if (cache.getQueryData(sessionKey)?._id !== user._id)
+                            return
+                          const confirmed = result.data?.comment
+                          const replyKey = [
+                            'discussions',
+                            getMediaType(media),
+                            media.id,
+                            'replies',
+                            comment._id,
+                            user._id,
+                          ]
+                          if (confirmed?._id)
+                            cache.setQueryData(replyKey, (old) => {
+                              if (
+                                !old?.pages?.length ||
+                                old.pages.some((p) =>
+                                  p.comments.some(
+                                    (c) => c._id === confirmed._id
+                                  )
+                                )
+                              )
+                                return old
+                              if (old.pages.at(-1).hasMore) return old
+                              return {
+                                ...old,
+                                pages: old.pages.map((p, i) =>
+                                  i === old.pages.length - 1
+                                    ? {
+                                        ...p,
+                                        comments: [...p.comments, confirmed],
+                                      }
+                                    : p
+                                ),
+                              }
+                            })
+                          retryId.current = null
+                          setReplyTarget(null)
+                          setReplyText('')
+                          setReplySpoiler(false)
+                        } catch (err) {
+                          notifyMedia('actionFailed', null, 'error', user._id)
+                          throw err
+                        } finally {
+                          setPendingReply(null)
+                        }
                       })
                     }}
                   >
@@ -709,6 +772,7 @@ function CommentBody({
                         ar={ar}
                         inputRef={replyInput}
                         required
+                        disabled={!!pendingReply}
                         rows="2"
                         value={replyText}
                         onChange={(v) => {
@@ -777,6 +841,7 @@ export default function CommunityDiscussion({
   const [spoiler, setSpoiler] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pendingReview, setPendingReview] = useState(null)
   const [editing, setEditing] = useState(false)
   const draft = useStore((s) => s.comments[mediaKey(media)])
   const type = getMediaType(media)
@@ -952,21 +1017,61 @@ export default function CommunityDiscussion({
               className="profile-stack"
               onSubmit={(e) => {
                 e.preventDefault()
+                if (saving) return
+                setPendingReview({ text, spoiler, rating })
                 act(async () => {
-                  await scoutRequest(root, {
-                    method: 'PUT',
-                    body: {
-                      content: text,
-                      containsSpoilers: spoiler,
-                      rating,
-                      title,
-                      poster_path: media.poster_path,
-                      genre_ids:
-                        media.genre_ids || media.genres?.map((g) => g.id),
-                    },
-                  })
-                  setText('')
-                  setEditing(false)
+                  try {
+                    const result = await scoutRequest(root, {
+                      method: 'PUT',
+                      body: {
+                        content: text,
+                        containsSpoilers: spoiler,
+                        rating,
+                        title,
+                        poster_path: media.poster_path,
+                        genre_ids:
+                          media.genre_ids || media.genres?.map((g) => g.id),
+                      },
+                    })
+                    if (queryClient.getQueryData(sessionKey)?._id !== user._id)
+                      return
+                    const confirmed = result.data?.comment
+                    if (confirmed?._id) {
+                      queryClient.setQueryData(
+                        [...key, 'mine', user._id],
+                        confirmed
+                      )
+                      queryClient.setQueryData(
+                        [...key, 'threads', user._id],
+                        (old) => {
+                          if (!old?.pages?.length) return old
+                          const exists = old.pages.some((p) =>
+                            p.comments.some((c) => c._id === confirmed._id)
+                          )
+                          return {
+                            ...old,
+                            pages: old.pages.map((p, i) => ({
+                              ...p,
+                              comments: exists
+                                ? p.comments.map((c) =>
+                                    c._id === confirmed._id ? confirmed : c
+                                  )
+                                : i === 0
+                                  ? [confirmed, ...p.comments]
+                                  : p.comments,
+                            })),
+                          }
+                        }
+                      )
+                    }
+                    setText('')
+                    setEditing(false)
+                  } catch (err) {
+                    notifyMedia('actionFailed', null, 'error', user._id)
+                    throw err
+                  } finally {
+                    setPendingReview(null)
+                  }
                 })
               }}
             >
@@ -977,6 +1082,7 @@ export default function CommunityDiscussion({
                 <MentionInput
                   ar={ar}
                   rows="4"
+                  disabled={!!pendingReview}
                   value={text}
                   onChange={setText}
                   placeholder={
@@ -1061,10 +1167,21 @@ export default function CommunityDiscussion({
       )}
       <div className="community-discussion">
         <h3 className="font-semibold">{ar ? 'أحدث الآراء' : 'Fresh takes'}</h3>
-        {threads.isPending && (
-          <p role="status">
-            {ar ? 'جارٍ تحميل النقاش…' : 'Loading the conversation…'}
-          </p>
+        {threads.isPending && <LoadingSkeleton variant="rows" />}
+        {pendingReview && (
+          <div className="community-comment opacity-80" role="status">
+            <p className="text-xs text-muted">
+              {ar ? 'جارٍ نشر المراجعة…' : 'Publishing review…'}
+            </p>
+            <p>★ {pendingReview.rating}/10</p>
+            <p className="whitespace-pre-wrap" dir="auto">
+              {pendingReview.spoiler
+                ? ar
+                  ? 'يحتوي على حرق'
+                  : 'Contains spoilers'
+                : pendingReview.text}
+            </p>
+          </div>
         )}
         {threads.isError && (
           <button className="profile-button" onClick={() => threads.refetch()}>

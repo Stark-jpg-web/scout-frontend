@@ -8,6 +8,7 @@ import {
   updateLibraryItemFlag,
   updateLibraryItemRating,
 } from './useCollections'
+import { collectionCardsKey } from './useCollectionCards'
 import { scoutRequest } from '../services/scoutApi'
 import {
   useIsMutating,
@@ -37,7 +38,13 @@ function findLibraryItem(items, media) {
 
 export function useLibrary(media) {
   const key = mediaKey(media)
-  const { user, favorites, watchlist, ratings } = useCollections()
+  const {
+    user,
+    favorites,
+    watchlist,
+    ratings,
+    isPending: membershipPending,
+  } = useCollections()
   const queryClient = useQueryClient()
   const id = media?.id
   const mediaType = getMediaType(media)
@@ -136,6 +143,9 @@ export function useLibrary(media) {
       } else {
         queryClient.invalidateQueries({ queryKey: libraryKey(userId) })
       }
+      void queryClient.invalidateQueries({
+        queryKey: collectionCardsKey(userId),
+      })
       queryClient.invalidateQueries({
         queryKey: ['account', userId, 'stats'],
       })
@@ -190,7 +200,7 @@ export function useLibrary(media) {
     ? mutation.variables.ratingScore
     : ratings[key]?.score || 0
   const writing = pendingWrites > 0 || mutation.isPending
-  const busy = writing
+  const busy = writing || (!!user && membershipPending)
   const status = writing
     ? 'pending'
     : mutation.isError
@@ -200,7 +210,7 @@ export function useLibrary(media) {
         : 'idle'
 
   const writeFlag = (kind, active) => {
-    if (writing || !id) return
+    if (busy || !id) return
     if (!user) {
       requireAccount('collection')
       return
@@ -226,7 +236,7 @@ export function useLibrary(media) {
     status,
     error: mutation.error || null,
     toggleFavorite: () => {
-      if (writing || !id) return
+      if (busy || !id) return
       if (!user) {
         requireAccount('collection')
         return
@@ -234,7 +244,7 @@ export function useLibrary(media) {
       writeFlag('favorites', !isFavorite)
     },
     toggleWatchlist: () => {
-      if (writing || !id) return
+      if (busy || !id) return
       if (!user) {
         requireAccount('collection')
         return
@@ -242,7 +252,7 @@ export function useLibrary(media) {
       writeFlag('watchlist', !isWatchlisted)
     },
     setRating: (score) => {
-      if (!user || writing || !id) return
+      if (!user || busy || !id) return
       return mutation.mutateAsync({
         path: `/ratings/${id}`,
         method: 'POST',
@@ -253,7 +263,7 @@ export function useLibrary(media) {
       })
     },
     removeRating: () => {
-      if (!user || writing || !id) return
+      if (!user || busy || !id) return
       return mutation.mutateAsync({
         path: `/ratings/${id}`,
         method: 'DELETE',

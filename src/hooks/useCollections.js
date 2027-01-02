@@ -140,6 +140,22 @@ export function restoreLibraryItem(items, media, previousItem) {
     : items
 }
 
+export async function fetchMembership(signal) {
+  let cursor = null
+  const items = []
+  do {
+    const params = new URLSearchParams({ view: 'membership' })
+    if (cursor) params.set('cursor', cursor)
+    const { data } = await scoutRequest(`/library?${params}`, { signal })
+    items.push(...data.library)
+    if (!data.hasMore) break
+    if (!data.nextCursor || data.nextCursor === cursor)
+      throw new Error('Invalid library paging cursor')
+    cursor = data.nextCursor
+  } while (cursor)
+  return items
+}
+
 function indexLibrary(items) {
   if (!items) return emptyIndex
   if (indexes.has(items)) return indexes.get(items)
@@ -174,8 +190,7 @@ export function useCollections() {
   const guestRatings = useStore((s) => s.ratings)
   const cloud = useQuery({
     queryKey: libraryKey(user?._id),
-    queryFn: ({ signal }) =>
-      scoutRequest('/library', { signal }).then((r) => r.data.library),
+    queryFn: ({ signal }) => fetchMembership(signal),
     enabled: !!user,
     staleTime: 30000,
   })

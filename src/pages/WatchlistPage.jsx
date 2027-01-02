@@ -7,6 +7,10 @@ import MediaGrid from '../components/media/MediaGrid.jsx'
 import EmptyState from '../components/library/EmptyState.jsx'
 import CollectionFilterToolbar from '../components/library/CollectionFilterToolbar.jsx'
 import { useCollections } from '../hooks/useCollections'
+import {
+  useCollectionCards,
+  collectionCardMedia,
+} from '../hooks/useCollectionCards'
 import { useCollectionView } from '../hooks/useCollectionView'
 import { useVisibleLibraryHydration } from '../hooks/useVisibleLibraryHydration'
 import LibraryImport from '../components/library/LibraryImport'
@@ -28,7 +32,21 @@ function WatchlistPage() {
     setLimit,
   } = useCollectionView('watchlist')
 
-  const { watchlist, isPending, error, refetch } = useCollections()
+  const {
+    watchlist,
+    user,
+    isPending: membershipPending,
+    error: membershipError,
+  } = useCollections()
+  const cards = useCollectionCards(user, 'watchlist', {
+    mediaType,
+    searchQuery,
+    sortBy,
+    sortByGenre,
+  })
+  const isPending = user ? cards.isPending : membershipPending
+  const error = user ? cards.error : membershipError
+  const refetch = cards.refetch
   const allWatchlistItems = useMemo(
     () => Object.values(watchlist || {}),
     [watchlist]
@@ -81,12 +99,44 @@ function WatchlistPage() {
     })
   }, [allWatchlistItems, mediaType, searchQuery, sortBy, sortByGenre])
   const visibleWatchlist = useMemo(
-    () => filteredWatchlist.slice(0, limit),
-    [filteredWatchlist, limit]
+    () =>
+      user
+        ? Array.from(
+            new Map(
+              (cards.data?.pages || [])
+                .flatMap((page) => page.library)
+                .filter(
+                  (item) =>
+                    membershipPending ||
+                    membershipError ||
+                    watchlist[`${item.mediaType}:${item.mediaId}`]
+                )
+                .map((item) => [
+                  `${item.mediaType}:${item.mediaId}`,
+                  collectionCardMedia(item),
+                ])
+            ).values()
+          )
+        : filteredWatchlist.slice(0, limit),
+    [
+      user,
+      cards.data,
+      membershipPending,
+      membershipError,
+      watchlist,
+      filteredWatchlist,
+      limit,
+    ]
   )
   const hydratedWatchlist = useVisibleLibraryHydration(visibleWatchlist)
-  const isWatchlistEmpty = allWatchlistItems.length === 0
-  const isFilteredEmpty = !isWatchlistEmpty && filteredWatchlist.length === 0
+  const isWatchlistEmpty = user
+    ? !membershipPending &&
+      !membershipError &&
+      allWatchlistItems.length === 0 &&
+      visibleWatchlist.length === 0
+    : allWatchlistItems.length === 0
+  const isFilteredEmpty =
+    !isWatchlistEmpty && visibleWatchlist.length === 0 && !cards.hasNextPage
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,11 +187,14 @@ function WatchlistPage() {
       ) : (
         <>
           <MediaGrid items={hydratedWatchlist} badgeVariant="" />
-          {limit < filteredWatchlist.length && (
+          {(user ? cards.hasNextPage : limit < filteredWatchlist.length) && (
             <button
               type="button"
               className="profile-button self-center"
-              onClick={() => setLimit((count) => count + 24)}
+              disabled={cards.isFetchingNextPage}
+              onClick={() =>
+                user ? cards.fetchNextPage() : setLimit((count) => count + 24)
+              }
             >
               {t('general.loadMore')}
             </button>
