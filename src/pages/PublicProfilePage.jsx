@@ -1,4 +1,5 @@
 import ActivityTimeline from '../components/account/ActivityTimeline'
+import FollowStats from '../components/account/FollowStats'
 import ProfileCollection from '../components/account/ProfileCollection'
 import { useSession } from '../hooks/useSession'
 import SocialPanel from '../components/account/SocialPanel'
@@ -29,6 +30,7 @@ export default function PublicProfilePage() {
   const language = ar ? 'ar-SA' : 'en-US'
   const [now, setNow] = useState(() => Date.now())
   const [reportOpen, setReportOpen] = useState(false)
+  const [followList, setFollowList] = useState('')
   const query = useQuery({
     queryKey: ['public-profile', username, viewer?._id || 'guest'],
     queryFn: ({ signal }) =>
@@ -123,6 +125,7 @@ export default function PublicProfilePage() {
         <span className="profile-eyebrow">
           SCOUT / {ar ? 'مساحة سينمائية' : 'A CINEMA CORNER'}
         </span>
+        <ShareButton iconOnly username={username} profileName={name} />
       </div>
       <header className="profile-header">
         <div className="profile-identity">
@@ -144,27 +147,37 @@ export default function PublicProfilePage() {
             <h1>{name}</h1>
             <p className="text-muted">@{user.username}</p>
             <BadgePill badge={user.badge} />
+            {user.createdAt && (
+              <p className="text-muted text-xs mt-2">
+                {ar ? 'عضو منذ ' : 'Member since '}
+                {new Date(user.createdAt).toLocaleDateString(language, {
+                  year: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+            )}
+            <FollowStats id={user._id} ar={ar} onOpen={setFollowList} />
           </div>
         </div>
       </header>
       <SocialPanel
         id={user._id}
         ar={ar}
+        showStats={false}
+        list={followList}
+        setList={setFollowList}
         row2Actions={
-          <>
-            <ShareButton username={username} profileName={name} />
-            {!ownProfile && (
-              <button
-                type="button"
-                className="profile-button"
-                onClick={() =>
-                  viewer ? setReportOpen(true) : requireAccount('report')
-                }
-              >
-                {ar ? 'إبلاغ' : 'Report'}
-              </button>
-            )}
-          </>
+          !ownProfile && (
+            <button
+              type="button"
+              className="profile-button"
+              onClick={() =>
+                viewer ? setReportOpen(true) : requireAccount('report')
+              }
+            >
+              {ar ? 'إبلاغ' : 'Report'}
+            </button>
+          )
         }
         adminActions={
           canAdmin ? (
@@ -189,15 +202,6 @@ export default function PublicProfilePage() {
         />
       )}
       {user.bio && <p className="profile-bio">{user.bio}</p>}
-      {user.createdAt && (
-        <p className="text-muted text-xs my-6">
-          {ar ? 'عضو منذ ' : 'Member since '}
-          {new Date(user.createdAt).toLocaleDateString(language, {
-            year: 'numeric',
-            month: 'long',
-          })}
-        </p>
-      )}
       {activeStatus?.mediaId && (
         <Link
           className="profile-text-button"

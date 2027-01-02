@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useSession } from '../../hooks/useSession'
 import { scoutRequest } from '../../services/scoutApi'
 import { avatarUrl } from '../../services/profileApi'
+import { FaCheck, FaCommentDots, FaTimes } from 'react-icons/fa'
 import BlackHoleIcon from '../ui/BlackHoleIcon'
 import ProfileDialog from './ProfileDialog'
 
@@ -184,6 +185,7 @@ function AccountNotifications({ user }) {
   const [toast, setToast] = useState(null)
   const [toastPaused, setToastPaused] = useState(false)
   const [error, setError] = useState('')
+  const [requestBusy, setRequestBusy] = useState('')
   const [sessionNewIds, setSessionNewIds] = useState(() => new Set())
   const [sessionReadIds, setSessionReadIds] = useState(() => new Set())
 
@@ -219,6 +221,17 @@ function AccountNotifications({ user }) {
     refetchOnReconnect: true,
     refetchInterval: 15000,
     refetchIntervalInBackground: false,
+  })
+
+  const messageRequests = useQuery({
+    queryKey: ['account', user._id, 'messages', 'inbox', true, 1],
+    queryFn: ({ signal }) =>
+      scoutRequest('/messaging/inbox?requests=true&page=1', { signal }).then(
+        (r) => r.data
+      ),
+    enabled: open,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 
   const query = page === 1 ? latest : paged
@@ -386,6 +399,60 @@ function AccountNotifications({ user }) {
     return () => clearTimeout(timer)
   }, [toast, toastPaused, dismissToast])
 
+  const decideFollowRequest = async (notification, action) => {
+    const actorId =
+      typeof notification.actor === 'object'
+        ? notification.actor?._id
+        : notification.actor
+    if (!actorId || requestBusy) return
+    setRequestBusy(notification._id + ':' + action)
+    setError('')
+    try {
+      await scoutRequest('/social/' + actorId + '/' + action, {
+        method: 'POST',
+      })
+      await markRead([notification._id], { invalidate: false })
+      await client.invalidateQueries({
+        predicate: (q) =>
+          ['social', 'account', 'public-profile'].includes(q.queryKey[0]),
+      })
+    } catch {
+      setError(
+        ar
+          ? 'تعذر تحديث طلب المتابعة. حاول مجدداً.'
+          : 'Could not update the follow request. Please try again.'
+      )
+    } finally {
+      setRequestBusy('')
+    }
+  }
+
+  const decideMessageRequest = async (id, decision) => {
+    if (!id || requestBusy) return
+    setRequestBusy(id + ':' + decision)
+    setError('')
+    try {
+      await scoutRequest('/messaging/' + id + '/decision', {
+        method: 'POST',
+        body: { decision },
+      })
+      await client.invalidateQueries({
+        queryKey: ['account', user._id, 'messages'],
+      })
+    } catch {
+      setError(
+        ar
+          ? 'تعذر تحديث طلب الرسالة. حاول مجدداً.'
+          : 'Could not update the message request. Please try again.'
+      )
+    } finally {
+      setRequestBusy('')
+    }
+  }
+
+  const messageRequestItems = (messageRequests.data?.items || []).filter(
+    (request) => request?.peer && request?.status === 'pending'
+  )
   const items = query.data?.items || []
   const unreadCount = latest.data?.unread || 0
   const hasUnreadOnPage = items.some(
@@ -451,17 +518,121 @@ function AccountNotifications({ user }) {
                 </button>
               </div>
             )}
+            {messageRequestItems.length > 0 && (
+              <section className="notification-requests">
+                <h3 className="notification-requests-title">
+                  <FaCommentDots aria-hidden="true" />
+                  <span>
+                    {ar ? 'طلبات الرسائل' : 'Message requests'} (
+                    {messageRequestItems.length})
+                  </span>
+                </h3>
+                <div className="notification-list">
+                  {messageRequestItems.map((request) => {
+                    const meta = actorMeta(request.peer, ar)
+                    const accepting = requestBusy === request._id + ':accept'
+                    const declining = requestBusy === request._id + ':decline'
+                    return (
+                      <article
+                        key={request._id}
+                        className="notification-row unseen notification-request-row"
+                      >
+                        <Link
+                          to={'/messages/' + request._id}
+                          className="notification-row-link"
+                          onClick={closeDialog}
+                        >
+                          <NotificationAvatar actor={request.peer} ar={ar} />
+                          <div className="notification-body">
+                            <span className="notification-message">
+                              <strong className="notification-actor-name">
+                                <bdi>{meta.name}</bdi>
+                              </strong>{' '}
+                              <span className="notification-action">
+                                {ar
+                                  ? 'أرسل لك طلب رسالة'
+                                  : 'sent you a message request'}
+                              </span>
+                            </span>
+                            {request.preview && (
+                              <p className="notification-preview" dir="auto">
+                                {request.preview}
+                              </p>
+                            )}
+                            {request.updatedAt && (
+                              <div className="notification-meta">
+                                <time dateTime={request.updatedAt}>
+                                  {formatRelativeTime(
+                                    request.updatedAt,
+                                    ar
+                                  )}
+                                </time>
+                              </div>
+                            )}
+                          </div>
+                        </Link>
+                        <div className="notification-row-actions">
+                          <div className="notification-request-actions">
+                            <button
+                              type="button"
+                              className="notification-action-btn is-primary"
+                              disabled={!!requestBusy}
+                              onClick={() =>
+                                decideMessageRequest(request._id, 'accept')
+                              }
+                            >
+                              <FaCheck aria-hidden="true" />
+                              <span>
+                                {accepting
+                                  ? ar
+                                    ? 'جارٍ القبول'
+                                    : 'Accepting'
+                                  : ar
+                                    ? 'قبول'
+                                    : 'Accept'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="notification-action-btn"
+                              disabled={!!requestBusy}
+                              onClick={() =>
+                                decideMessageRequest(request._id, 'decline')
+                              }
+                            >
+                              <FaTimes aria-hidden="true" />
+                              <span>
+                                {declining
+                                  ? ar
+                                    ? 'جارٍ الرفض'
+                                    : 'Declining'
+                                  : ar
+                                    ? 'رفض'
+                                    : 'Decline'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
             {query.isPending && !items.length && (
               <p className="notification-empty">
                 {ar ? 'جارٍ تحميل الإشعارات…' : 'Loading notifications…'}
               </p>
             )}
-            {!query.isPending && !query.isError && !items.length && (
-              <div className="notification-empty">
-                <BlackHoleIcon size={32} className="opacity-40" />
-                <p>{ar ? 'لا توجد إشعارات بعد' : 'No notifications yet'}</p>
-              </div>
-            )}
+            {!query.isPending &&
+              !query.isError &&
+              !items.length &&
+              !messageRequestItems.length && (
+                <div className="notification-empty">
+                  <BlackHoleIcon size={32} className="opacity-40" />
+                  <p>{ar ? 'لا توجد إشعارات بعد' : 'No notifications yet'}</p>
+                </div>
+              )}
 
             {items.length > 0 && (
               <div className="notification-list" ref={listRef}>
@@ -511,15 +682,59 @@ function AccountNotifications({ user }) {
                           </div>
                         </div>
                       </Link>
-                      {!isRead && (
+                      {(n.type === 'follow_request' || !isRead) && (
                         <div className="notification-row-actions">
-                          <button
-                            type="button"
-                            className="notification-mark-read"
-                            onClick={() => markRead([n._id])}
-                          >
-                            {ar ? 'تحديد كمقروء' : 'Mark as read'}
-                          </button>
+                          {n.type === 'follow_request' && (
+                            <div className="notification-request-actions">
+                              <button
+                                type="button"
+                                className="notification-action-btn is-primary"
+                                disabled={!!requestBusy}
+                                onClick={() =>
+                                  decideFollowRequest(n, 'approve')
+                                }
+                              >
+                                <FaCheck aria-hidden="true" />
+                                <span>
+                                  {requestBusy === n._id + ':approve'
+                                    ? ar
+                                      ? 'جارٍ القبول'
+                                      : 'Approving'
+                                    : ar
+                                      ? 'قبول'
+                                      : 'Approve'}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className="notification-action-btn"
+                                disabled={!!requestBusy}
+                                onClick={() =>
+                                  decideFollowRequest(n, 'reject')
+                                }
+                              >
+                                <FaTimes aria-hidden="true" />
+                                <span>
+                                  {requestBusy === n._id + ':reject'
+                                    ? ar
+                                      ? 'جارٍ الرفض'
+                                      : 'Rejecting'
+                                    : ar
+                                      ? 'رفض'
+                                      : 'Reject'}
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                          {!isRead && (
+                            <button
+                              type="button"
+                              className="notification-mark-read"
+                              onClick={() => markRead([n._id])}
+                            >
+                              {ar ? 'تحديد كمقروء' : 'Mark as read'}
+                            </button>
+                          )}
                         </div>
                       )}
                     </article>

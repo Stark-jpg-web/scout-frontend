@@ -36,6 +36,7 @@ export default function ActivityTimeline({
     enabled: !preview && !!owner,
   })
   const items = preview ? initial.slice(0, 6) : query.data?.items || []
+  const ownProfile = !!owner?._id && owner?._id === viewer?._id
   const locale = ar ? 'ar-EG' : 'en-US',
     day = (item) =>
       new Date(item.at).toLocaleDateString(locale, { dateStyle: 'long' }),
@@ -43,25 +44,31 @@ export default function ActivityTimeline({
       rated: ar ? 'قيّم' : 'Rated',
       favorited: ar ? 'أضاف للمفضلة' : 'Favorited',
       watchlisted: ar ? 'أضاف لقائمة المشاهدة' : 'Watchlisted',
+      watched: ar ? 'شاهد' : 'Watched',
     }
+  const filters = Object.entries(labels).filter(
+    ([key]) => key !== 'watched' || ownProfile
+  )
   return (
     <div className="profile-stack">
       {!preview && (
-        <select
-          aria-label={ar ? 'نوع النشاط' : 'Activity type'}
-          value={kind}
-          onChange={(e) => {
-            setKind(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{ar ? 'كل النشاط' : 'All activity'}</option>
-          {Object.entries(labels).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <label className="profile-field activity-filter">
+          <span>{ar ? 'نوع النشاط' : 'Activity type'}</span>
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">{ar ? 'كل النشاط' : 'All activity'}</option>
+            {filters.map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       {!preview && query.isPending && (
         <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>

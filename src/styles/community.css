@@ -498,12 +498,107 @@ select:focus {
   background: var(--surface-elevated);
   color: var(--muted);
 }
+.notification-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.notification-requests-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.notification-requests-title svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.notification-request-row {
+  border-inline-start: 4px solid var(--primary);
+}
+.notification-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-elevated) 70%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .notification-row-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.notification-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-end: auto;
+}
+.notification-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 9px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.notification-action-btn svg {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.notification-action-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  border-color: var(--primary);
+}
+.notification-action-btn.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.notification-action-btn.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 85%, var(--foreground));
+  border-color: var(--primary);
+}
+.notification-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .notification-request-actions {
+    width: 100%;
+  }
+  .notification-request-actions .notification-action-btn {
+    flex: 1 1 0;
+  }
+  .notification-row-actions .notification-mark-read {
+    margin-inline-start: auto;
+  }
 }
 .notification-mark-read {
   display: inline-flex;

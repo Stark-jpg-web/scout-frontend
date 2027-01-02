@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FaShareAlt } from 'react-icons/fa'
 import { useSession } from '../../hooks/useSession'
 
 export default function ShareButton({
@@ -9,6 +10,7 @@ export default function ShareButton({
   commentId,
   replyId,
   compact = false,
+  iconOnly = false,
 }) {
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
@@ -48,6 +50,26 @@ export default function ShareButton({
     } catch (error) {
       if (error.name !== 'AbortError') setNotice(`${text} ${url}`)
     }
+  }
+  if (iconOnly) {
+    return (
+      <span className="profile-share-control">
+        <button
+          type="button"
+          className="profile-share-icon"
+          onClick={share}
+          aria-label={ar ? 'مشاركة' : 'Share'}
+          title={ar ? 'مشاركة' : 'Share'}
+        >
+          <FaShareAlt aria-hidden="true" />
+        </button>
+        {notice && (
+          <span role="status" className="profile-share-notice">
+            {notice}
+          </span>
+        )}
+      </span>
+    )
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-2">

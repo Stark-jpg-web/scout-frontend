@@ -1,4 +1,5 @@
 import WatchedHistory from '../components/account/WatchedHistory'
+import FollowStats from '../components/account/FollowStats'
 import ActivityTimeline from '../components/account/ActivityTimeline'
 import ProfileCollection from '../components/account/ProfileCollection'
 import PrivacyTab from '../components/account/PrivacyTab'
@@ -71,6 +72,7 @@ export default function ProfilePage() {
     ? params.get('tab')
     : 'overview'
   const [dialog, setDialog] = useState('')
+  const [followList, setFollowList] = useState('')
   const [favoriteKind, setFavoriteKind] = useState('movie')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -626,6 +628,13 @@ export default function ProfilePage() {
         <span className="profile-eyebrow">
           SCOUT / {L('YOUR CINEMA CORNER', 'مساحتك السينمائية')}
         </span>
+        {user && (
+          <ShareButton
+            iconOnly
+            username={user.username || user._id}
+            profileName={user.firstName || user.username}
+          />
+        )}
         <button
           className="profile-banner-button"
           onClick={() => open('banner')}
@@ -668,6 +677,13 @@ export default function ProfilePage() {
                 })}
               </p>
             )}
+            {user && (
+              <FollowStats
+                id={user._id}
+                ar={ar}
+                onOpen={(kind) => setFollowList(kind)}
+              />
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -675,30 +691,24 @@ export default function ProfilePage() {
             {L('Edit profile', 'تعديل الملف')}
           </button>
           {user && (
-            <Link
-              className="profile-button"
-              to={`/u/${encodeURIComponent(user.username || user._id)}`}
-            >
-              {L('Public profile', 'الملف العام')}
-            </Link>
+            <>
+              <Link
+                className="profile-button"
+                to={`/u/${encodeURIComponent(user.username || user._id)}`}
+              >
+                {L('Public profile', 'الملف العام')}
+              </Link>
+              <button
+                className="profile-button"
+                disabled={busy}
+                onClick={() => run(() => signOut())}
+              >
+                {L('Sign out', 'تسجيل الخروج')}
+              </button>
+            </>
           )}
         </div>
       </header>
-      {user && (
-        <div className="flex flex-wrap gap-3 my-5">
-          <ShareButton
-            username={user.username || user._id}
-            profileName={user.firstName || user.username}
-          />
-          <button
-            className="profile-button"
-            disabled={busy}
-            onClick={() => run(() => signOut())}
-          >
-            {L('Sign out', 'تسجيل الخروج')} ↪
-          </button>
-        </div>
-      )}
       <LibraryImport />
       <p className="profile-bio">
         {user?.bio ||
@@ -783,7 +793,13 @@ export default function ProfilePage() {
         </p>
       )}
       {user && (
-        <SocialPanel id={user._id} ar={i18n.language.startsWith('ar')} />
+        <SocialPanel
+          id={user._id}
+          ar={i18n.language.startsWith('ar')}
+          showStats={false}
+          list={followList}
+          setList={setFollowList}
+        />
       )}
       {tab === 'privacy' && user && (
         <PrivacyTab user={user} ar={i18n.language.startsWith('ar')} />

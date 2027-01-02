@@ -11,10 +11,15 @@ export default function SocialPanel({
   row2Actions = null,
   adminActions = null,
   showBlock = true,
+  showStats = true,
+  list: controlledList,
+  setList: controlledSetList,
 }) {
   const { data: viewer } = useSession(),
     client = useQueryClient(),
-    [list, setList] = useState(''),
+    [internalList, setInternalList] = useState(''),
+    list = controlledList !== undefined ? controlledList : internalList,
+    setList = controlledSetList || setInternalList,
     [page, setPage] = useState(1),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
@@ -31,6 +36,10 @@ export default function SocialPanel({
       ),
     enabled: !!id && !!list,
   })
+  const closeList = () => {
+    setList('')
+    setPage(1)
+  }
   const own = viewer?._id === id
   async function action(name) {
     setBusy(true)
@@ -64,68 +73,73 @@ export default function SocialPanel({
           : 'Block account'}
     </button>
   )
+  const showPrimaryRow =
+    showStats || !viewer || (!!viewer && !own && !!summary.data && !summary.data.blocked)
   return (
     <section className="social-panel space-y-3">
-      {/* Row 1: Followers count, Following count, Follow */}
-      <div className="flex flex-wrap items-center gap-3">
-        {viewer && !own && summary.data && !summary.data.blocked && (
-          <Link className="profile-button" to={'/messages?to=' + id}>
-            {ar ? 'رسالة' : 'Message'}
-          </Link>
-        )}
-        {['followers', 'following'].map((kind) => (
-          <button
-            className="profile-button"
-            key={kind}
-            disabled={summary.data?.[kind] == null}
-            onClick={() => {
-              setPage(1)
-              setList(kind)
-            }}
-          >
-            {ar
-              ? kind === 'followers'
-                ? 'المتابعون'
-                : 'يتابع'
-              : kind === 'followers'
-                ? 'Followers'
-                : 'Following'}{' '}
-            · {summary.data?.[kind] ?? '—'}
-          </button>
-        ))}
-        {viewer && !own && summary.data && !summary.data.blocked && (
-          <button
-            className="profile-primary"
-            disabled={busy}
-            onClick={() =>
-              action(
-                summary.data.status === 'accepted'
-                  ? 'unfollow'
-                  : summary.data.status === 'pending'
-                    ? 'cancel'
-                    : 'follow'
-              )
-            }
-          >
-            {summary.data.status === 'accepted'
-              ? ar
-                ? 'إلغاء المتابعة'
-                : 'Unfollow'
-              : summary.data.status === 'pending'
+      {/* Row 1: Followers/Following (when inline), Message, Follow */}
+      {showPrimaryRow && (
+        <div className="flex flex-wrap items-center gap-3">
+          {viewer && !own && summary.data && !summary.data.blocked && (
+            <Link className="profile-button" to={'/messages?to=' + id}>
+              {ar ? 'رسالة' : 'Message'}
+            </Link>
+          )}
+          {showStats &&
+            ['followers', 'following'].map((kind) => (
+              <button
+                className="profile-button"
+                key={kind}
+                disabled={summary.data?.[kind] == null}
+                onClick={() => {
+                  setPage(1)
+                  setList(kind)
+                }}
+              >
+                {ar
+                  ? kind === 'followers'
+                    ? 'المتابعون'
+                    : 'يتابع'
+                  : kind === 'followers'
+                    ? 'Followers'
+                    : 'Following'}{' '}
+                · {summary.data?.[kind] ?? '—'}
+              </button>
+            ))}
+          {viewer && !own && summary.data && !summary.data.blocked && (
+            <button
+              className="profile-primary"
+              disabled={busy}
+              onClick={() =>
+                action(
+                  summary.data.status === 'accepted'
+                    ? 'unfollow'
+                    : summary.data.status === 'pending'
+                      ? 'cancel'
+                      : 'follow'
+                )
+              }
+            >
+              {summary.data.status === 'accepted'
                 ? ar
-                  ? 'إلغاء الطلب'
-                  : 'Cancel request'
-                : ar
-                  ? 'متابعة'
-                  : 'Follow'}
-          </button>
-        )}
-        {!viewer && (
-          <Link to="/login" className="profile-button">
-            {ar ? 'سجل الدخول للمتابعة' : 'Sign in to follow'}
-          </Link>
-        )}
-      </div>
+                  ? 'إلغاء المتابعة'
+                  : 'Unfollow'
+                : summary.data.status === 'pending'
+                  ? ar
+                    ? 'إلغاء الطلب'
+                    : 'Cancel request'
+                  : ar
+                    ? 'متابعة'
+                    : 'Follow'}
+            </button>
+          )}
+          {!viewer && (
+            <Link to="/login" className="profile-button">
+              {ar ? 'سجل الدخول للمتابعة' : 'Sign in to follow'}
+            </Link>
+          )}
+        </div>
+      )}
       {/* Row 2: Share, Block, Report */}
       {(row2Actions || blockButton) && (
         <div className="flex flex-wrap items-center gap-3">
@@ -156,7 +170,7 @@ export default function SocialPanel({
                 ? 'Followers'
                 : 'Following'
           }
-          onClose={() => setList('')}
+          onClose={closeList}
         >
           {users.isPending && (
             <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>
@@ -168,7 +182,7 @@ export default function SocialPanel({
             <div className="notification-row" key={u._id}>
               <Link
                 to={'/u/' + encodeURIComponent(u.username || u._id)}
-                onClick={() => setList('')}
+                onClick={closeList}
               >
                 <UserIdentity user={u} />
               </Link>

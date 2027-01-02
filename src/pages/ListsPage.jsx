@@ -517,21 +517,39 @@ function Detail({ id, user, L }) {
           title={L('List note', 'ملاحظة القائمة')}
           onClose={() => setDialog('')}
         >
-          <textarea
-            value={note}
-            maxLength={2000}
-            onChange={(e) => setNote(e.target.value)}
-            aria-label={L('Note', 'الملاحظة')}
-          />
-          <button
-            className="profile-primary"
-            disabled={busy}
-            onClick={() =>
-              edit({ action: 'note', entryId: entry._id, note }).catch(() => {})
-            }
+          <form
+            className="profile-stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              edit({ action: 'note', entryId: entry._id, note }).catch(
+                () => {}
+              )
+            }}
           >
-            {L('Save', 'حفظ')}
-          </button>
+            <label className="profile-field">
+              {L('Note', 'الملاحظة')}
+              <textarea
+                value={note}
+                rows={5}
+                maxLength={2000}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <div className="profile-dialog-actions">
+              <button
+                type="button"
+                className="profile-button"
+                disabled={busy}
+                onClick={() => setDialog('')}
+              >
+                {L('Cancel', 'إلغاء')}
+              </button>
+              <button className="profile-primary" disabled={busy}>
+                {L('Save', 'حفظ')}
+              </button>
+            </div>
+          </form>
         </ProfileDialog>
       )}
       {dialog === 'delete' && (
