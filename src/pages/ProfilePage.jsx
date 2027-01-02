@@ -28,6 +28,7 @@ import BadgePill from '../components/account/BadgePill'
 import { notifyMedia } from '../utils/notifyMedia'
 import AvatarEditor from '../components/account/AvatarEditor'
 import './ProfilePage.css'
+import { FaSignOutAlt } from 'react-icons/fa'
 
 const presets = [
   ['👀', 'Currently watching', 'أشاهد الآن'],
@@ -607,7 +608,8 @@ export default function ProfilePage() {
       <div
         className="profile-banner"
         style={
-          user?.banner?.artwork === 'scout-black-hole'
+          user?.banner?.artwork === 'scout-black-hole' ||
+          !user?.banner?.backdropPath
             ? {
                 backgroundImage:
                   'linear-gradient(0deg, var(--background) 0%, transparent 55%), url("/covers/scout-black-hole.webp")',
@@ -698,10 +700,11 @@ export default function ProfilePage() {
                 {L('Public profile', 'الملف العام')}
               </Link>
               <button
-                className="profile-button"
+                className="scout-signout-button"
                 disabled={busy}
                 onClick={() => run(() => signOut())}
               >
+                <FaSignOutAlt aria-hidden="true" />
                 {L('Sign out', 'تسجيل الخروج')}
               </button>
             </>
@@ -1029,7 +1032,7 @@ export default function ProfilePage() {
                   )}
                 </Link>
                 <button
-                  className="profile-button"
+                  className="scout-signout-button"
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
@@ -1037,6 +1040,7 @@ export default function ProfilePage() {
                     })
                   }
                 >
+                  <FaSignOutAlt aria-hidden="true" />
                   {L('Sign out', 'تسجيل الخروج')}
                 </button>
               </div>

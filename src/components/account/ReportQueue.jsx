@@ -7,6 +7,7 @@ const KIND_LABELS = {
   messages: ['Private message report', 'بلاغ عن رسالة خاصة'],
   reviews: ['Review report', 'بلاغ عن مراجعة'],
   replies: ['Reply report', 'بلاغ عن رد'],
+  list_comments: ['List comment report', 'بلاغ عن تعليق قائمة'],
   users: ['Account report', 'بلاغ عن حساب'],
 }
 

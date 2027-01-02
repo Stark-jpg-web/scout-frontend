@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -22,6 +22,9 @@ function rememberImport(userId) {
   } catch {
     // Storage can be unavailable in private browsing; the current render still hides the banner.
   }
+  window.dispatchEvent(
+    new CustomEvent('scout-library-imported', { detail: { userId } })
+  )
 }
 
 export default function LibraryImport({ variant = 'banner' }) {
@@ -43,8 +46,25 @@ export default function LibraryImport({ variant = 'banner' }) {
   const alreadyImported = Boolean(
     userId && (importedIds.has(userId) || hasImported(userId))
   )
+  useEffect(() => {
+    const onImported = (event) => {
+      if (event.detail?.userId === userId)
+        setImportedIds((current) => new Set(current).add(userId))
+    }
+    const onStorage = (event) => {
+      if (event.key === importedKey(userId) && event.newValue === '1')
+        setImportedIds((current) => new Set(current).add(userId))
+    }
+    window.addEventListener('scout-library-imported', onImported)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('scout-library-imported', onImported)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [userId])
 
-  if (variant === 'banner' && (!user || !count || alreadyImported)) return null
+  if (alreadyImported) return null
+  if (variant === 'banner' && (!user || !count)) return null
 
   const importItems = async () => {
     if (!user || !count) return

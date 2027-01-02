@@ -109,7 +109,7 @@ export default function PublicProfilePage() {
       <div
         className="profile-banner"
         style={
-          user.banner?.artwork === 'scout-black-hole'
+          user.banner?.artwork === 'scout-black-hole' || !backdrop
             ? {
                 backgroundImage:
                   'linear-gradient(0deg, var(--background) 0%, transparent 55%), url("/covers/scout-black-hole.webp")',

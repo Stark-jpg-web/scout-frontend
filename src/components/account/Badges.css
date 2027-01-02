@@ -1,36 +1,62 @@
 .scout-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--color-primary, #d7a847);
-  border-radius: 0.65rem;
-  color: var(--color-primary, #d7a847);
-  font-size: 0.75rem;
-  vertical-align: middle;
+  gap: 0.65rem;
+  max-width: 100%;
   margin-block: 0.25rem;
   margin-inline: 0.5rem;
-  max-width: 100%;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--badge-accent, var(--primary));
+  border-radius: 0.7rem;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  vertical-align: middle;
 }
-.scout-badge img {
+.scout-badge-symbol {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--badge-accent, var(--primary)) 42%, var(--border));
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--badge-accent, var(--primary)) 12%, var(--surface));
+  color: var(--badge-accent, var(--primary));
+  font-size: 0.9rem;
+}
+.scout-badge-symbol img {
   display: block;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
 }
 .scout-badge small {
   display: block;
+  margin-block-start: 0.12rem;
+  color: var(--muted);
   font-size: 0.62rem;
-  opacity: 0.8;
   line-height: 1.4;
   white-space: normal;
 }
 .scout-badge[data-rarity='unique'],
 .scout-badge[data-rarity='exclusive'] {
-  background: linear-gradient(135deg, #b7842420, #e6c37125);
+  --badge-accent: #d7a847;
+}
+.scout-badge[data-rarity='limited'],
+.scout-badge[data-rarity='epic'] {
+  --badge-accent: #b694e6;
+}
+.scout-badge[data-rarity='rare'] {
+  --badge-accent: #72a8d7;
+}
+.scout-badge[data-rarity='uncommon'] {
+  --badge-accent: #70b49b;
 }
 .scout-badge[data-rarity='special'] {
-  color: #a7b7ff;
-  border-color: #889de3;
-  background: #889de310;
+  --badge-accent: #e09773;
 }
 .badge-collection {
   display: grid;

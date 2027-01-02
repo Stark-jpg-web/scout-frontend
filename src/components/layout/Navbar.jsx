@@ -99,8 +99,19 @@ export default function Navbar() {
           {navigation}
         </nav>
         <div className="flex items-center gap-2">
-          <div className="hidden xl:block">
+          <div className="hidden xl:flex items-center gap-2">
             <SettingsDropdown />
+            {user && (
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                className="scout-signout-button"
+              >
+                <FaSignOutAlt aria-hidden="true" />
+                <span>{signingOut ? (ar ? 'جارٍ تسجيل الخروج…' : 'Signing out…') : t('account.signOut')}</span>
+              </button>
+            )}
           </div>
           <MessagesButton />
           <NotificationBell key={user?._id || 'guest'} />
@@ -154,7 +165,7 @@ export default function Navbar() {
                 type="button"
                 disabled={signingOut}
                 onClick={handleSignOut}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-3 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60"
+                className="scout-signout-button mt-2 w-full"
               >
                 <FaSignOutAlt />
                 <span>

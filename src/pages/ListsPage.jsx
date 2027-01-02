@@ -12,6 +12,7 @@ import { getImageUrl } from '../utils/constants'
 import UserIdentity from '../components/account/UserIdentity'
 import ProfileDialog from '../components/account/ProfileDialog'
 import MediaPicker from '../components/media/MediaPicker'
+import ListCommunity from '../components/library/ListCommunity'
 
 export default function ListsPage() {
   const { id } = useParams(),
@@ -20,7 +21,13 @@ export default function ListsPage() {
   const ar = i18n.language.startsWith('ar'),
     L = (en, arabic) => (ar ? arabic : en)
   return id ? (
-    <Detail key={id + ':' + (user?._id || 'guest')} id={id} user={user} L={L} />
+    <Detail
+      key={id + ':' + (user?._id || 'guest')}
+      id={id}
+      user={user}
+      L={L}
+      ar={ar}
+    />
   ) : (
     <Directory key={user?._id || 'guest'} user={user} L={L} />
   )
@@ -37,7 +44,7 @@ function useListQuery(user, path, enabled = true) {
 function PageButtons({ page, setPage, more, L }) {
   return (
     (page > 1 || more) && (
-      <div className="scout-list-actions">
+      <div className="scout-list-actions scout-page-actions">
         <button
           className="profile-button"
           disabled={page === 1}
@@ -45,7 +52,7 @@ function PageButtons({ page, setPage, more, L }) {
         >
           {L('Previous', 'السابق')}
         </button>
-        <span>{page}</span>
+        <span>{L(`Page ${page}`, `الصفحة ${page}`)}</span>
         <button
           className="profile-button"
           disabled={!more}
@@ -73,6 +80,8 @@ function Card({ item, L }) {
       </Link>
       <span className="text-sm text-muted">
         {item.count} {L('titles', 'عمل')}
+        {' · '}{item.ratingAverage?.toFixed(1) || '0.0'}/10
+        {' · '}{item.ratingCount || 0} {L('ratings', 'تقييمات')}
       </span>
       <Link
         to={'/u/' + encodeURIComponent(item.owner.username || item.owner._id)}
@@ -301,7 +310,7 @@ function Metadata({ list, L, onClose, onSave }) {
     </ProfileDialog>
   )
 }
-function Detail({ id, user, L }) {
+function Detail({ id, user, L, ar }) {
   const [page, setPage] = useState(1),
     [dialog, setDialog] = useState(''),
     [busy, setBusy] = useState(false),
@@ -459,6 +468,7 @@ function Detail({ id, user, L }) {
         </div>
       </div>
       {error && <p role="status">{error}</p>}
+      <ListCommunity id={id} ownerId={list.owner?._id} user={user} L={L} ar={ar} />
       {list.entries.map((e, i) => (
         <article key={e._id} className="scout-list-entry">
           <Link to={'/' + e.mediaType + '/' + e.mediaId}>
