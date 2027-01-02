@@ -15,7 +15,7 @@ vi.mock('../../services/scoutApi', () => ({
 vi.mock('../../services/accountApi', () => ({
   accountRequest: vi.fn(async () => ({})),
 }))
-it('exposes legacy privacy safely, request approval and unblock management', async () => {
+it('exposes mutual-friends privacy, request approval and unblock management', async () => {
   const user = userEvent.setup()
   render(
     <QueryClientProvider
@@ -32,9 +32,7 @@ it('exposes legacy privacy safely, request approval and unblock management', asy
     </QueryClientProvider>
   )
   expect(
-    screen.getByRole('option', {
-      name: 'Legacy Friends — private until you choose',
-    })
+    screen.getAllByRole('option', { name: 'Friends (mutual follows)' })[0]
   ).toBeVisible()
   expect(await screen.findByRole('button', { name: 'Approve' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Blocked accounts' }))

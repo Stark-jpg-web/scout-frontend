@@ -18,14 +18,14 @@ export default function AccountButton() {
             <img
               src={avatarUrl(user.avatar.url)}
               alt=""
-              className="w-7 h-7 rounded-full object-cover me-2"
+              className="w-7 h-7 rounded-full object-cover sm:me-2"
             />
           ) : (
-            <span aria-hidden="true" className="me-2">
+            <span aria-hidden="true" className="sm:me-2">
               {(user.firstName || user.name || '?').slice(0, 1).toUpperCase()}
             </span>
           ))}
-        <span className="truncate">
+        <span className={user ? 'hidden sm:inline truncate' : 'truncate'}>
           {user
             ? user.firstName || user.username || user.name
             : isPending

@@ -67,6 +67,11 @@ export default function SocialPanel({
     <section className="social-panel space-y-3">
       {/* Row 1: Followers count, Following count, Follow */}
       <div className="flex flex-wrap items-center gap-3">
+        {viewer && !own && summary.data && !summary.data.blocked && (
+          <Link className="profile-button" to={'/messages?to=' + id}>
+            {ar ? 'رسالة' : 'Message'}
+          </Link>
+        )}
         {['followers', 'following'].map((kind) => (
           <button
             className="profile-button"

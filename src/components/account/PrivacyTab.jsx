@@ -113,6 +113,24 @@ export default function PrivacyTab({ user, ar }) {
           ? 'الأصدقاء هم من تتابعهم ويتابعونك أيضاً بعد قبول المتابعتين. المفضلة وقائمة المشاهدة خاصتان للحسابات الجديدة حتى تختار مشاركتهما.'
           : 'Friends are people you follow who also follow you, with both follows accepted. Favorites and watchlist start private for new accounts until you share them.'}
       </p>
+      <label className="profile-field">
+        {ar ? 'من يمكنه مراسلتي؟' : 'Who can message me?'}
+        <select
+          disabled={busy}
+          value={prefs.messagesFrom || 'everyone'}
+          onChange={(event) => change('messagesFrom', event.target.value)}
+        >
+          <option value="everyone">
+            {ar
+              ? 'الجميع — الآخرون يرسلون طلب رسالة'
+              : 'Everyone — others send message requests'}
+          </option>
+          <option value="mutual">
+            {ar ? 'المتابعات المتبادلة فقط' : 'Mutual follows only'}
+          </option>
+          <option value="nobody">{ar ? 'لا أحد' : 'Nobody'}</option>
+        </select>
+      </label>
       <label className="flex gap-2">
         <input
           type="checkbox"

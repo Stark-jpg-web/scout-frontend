@@ -14,8 +14,7 @@ import BadgePill from '../components/account/BadgePill.jsx'
 import { FaSearch, FaTimes } from 'react-icons/fa'
 
 function SearchPage() {
-  const { t, i18n } = useTranslation()
-  const ar = i18n.language.startsWith('ar')
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialQuery = searchParams.get('q') || ''
   const typeParam = searchParams.get('type')
