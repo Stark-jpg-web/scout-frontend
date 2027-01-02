@@ -652,7 +652,7 @@ html[data-reduced-motion='true'] *::after {
 }
 .profile-rating-switch button[aria-pressed='true'] {
   background: var(--profile-accent, var(--primary));
-  color: var(--background);
+  color: #201a12;
 }
 .profile-rating-switch button:focus-visible,
 .profile-rated-card a:focus-visible,
