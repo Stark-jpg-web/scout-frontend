@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -225,9 +226,7 @@ export default function ProfileCollection({
           </select>
         </label>
       )}
-      {query.isPending && !sessionError && (
-        <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>
-      )}
+      {query.isPending && !sessionError && <LoadingSkeleton variant="cards" />}
       {sessionError && (
         <p role="status">
           {ar

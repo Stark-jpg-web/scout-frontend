@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import useNotificationHost from '../../hooks/useNotificationHost'
@@ -112,6 +113,7 @@ function notificationAction(type, hasActor, ar) {
           ? 'قبل طلب متابعتك'
           : 'has approved your follow request',
         reply: ar ? 'ردّ على تعليقك' : 'has replied to your comment',
+        mention: ar ? 'أشار إليك في تعليق' : 'mentioned you in a comment',
         reaction: ar ? 'تفاعل مع تعليقك' : 'has reacted to your comment',
         report: ar
           ? 'أرسل بلاغاً للمراجعة'
@@ -129,6 +131,7 @@ function notificationAction(type, hasActor, ar) {
       follow_request: ar ? 'طلب متابعة جديد' : 'New follow request',
       follow_approved: ar ? 'تم قبول طلب المتابعة' : 'Follow request approved',
       reply: ar ? 'رد جديد على تعليقك' : 'New reply to your comment',
+      mention: ar ? 'إشارة جديدة إليك' : 'New mention',
       reaction: ar ? 'تفاعل جديد على تعليقك' : 'New reaction to your comment',
       report: ar ? 'بلاغ جديد يحتاج مراجعة' : 'New report to review',
       moderation: ar
@@ -335,7 +338,7 @@ function AccountNotifications({ user }) {
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: 15000,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
   })
 
@@ -675,10 +678,7 @@ function AccountNotifications({ user }) {
                             {request.updatedAt && (
                               <div className="notification-meta">
                                 <time dateTime={request.updatedAt}>
-                                  {formatRelativeTime(
-                                    request.updatedAt,
-                                    ar
-                                  )}
+                                  {formatRelativeTime(request.updatedAt, ar)}
                                 </time>
                               </div>
                             )}
@@ -688,12 +688,8 @@ function AccountNotifications({ user }) {
                           ar={ar}
                           kind="message"
                           busy={!!requestBusy}
-                          accepting={
-                            requestBusy === request._id + ':accept'
-                          }
-                          declining={
-                            requestBusy === request._id + ':decline'
-                          }
+                          accepting={requestBusy === request._id + ':accept'}
+                          declining={requestBusy === request._id + ':decline'}
                           onAccept={() =>
                             decideMessageRequest(request._id, 'accept')
                           }
@@ -707,11 +703,7 @@ function AccountNotifications({ user }) {
                 </div>
               </section>
             )}
-            {query.isPending && !items.length && (
-              <p className="notification-empty">
-                {ar ? 'جارٍ تحميل الإشعارات…' : 'Loading notifications…'}
-              </p>
-            )}
+            {query.isPending && !items.length && <LoadingSkeleton count={3} />}
             {!query.isPending &&
               !query.isError &&
               !items.length &&
@@ -777,18 +769,10 @@ function AccountNotifications({ user }) {
                             ar={ar}
                             kind="follow"
                             busy={!!requestBusy}
-                            accepting={
-                              requestBusy === n._id + ':approve'
-                            }
-                            declining={
-                              requestBusy === n._id + ':reject'
-                            }
-                            onAccept={() =>
-                              decideFollowRequest(n, 'approve')
-                            }
-                            onDecline={() =>
-                              decideFollowRequest(n, 'reject')
-                            }
+                            accepting={requestBusy === n._id + ':approve'}
+                            declining={requestBusy === n._id + ':reject'}
+                            onAccept={() => decideFollowRequest(n, 'approve')}
+                            onDecline={() => decideFollowRequest(n, 'reject')}
                           />
                         )}
                       </div>

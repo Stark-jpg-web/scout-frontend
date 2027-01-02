@@ -114,6 +114,9 @@ export default function MediaNotifications() {
         client.setQueryData(targetKey, (existing) =>
           mergeServerLibraryItem(existing, result.data.item)
         )
+      void client.invalidateQueries({
+        queryKey: ['account', userId, 'collection-cards'],
+      })
       void client.invalidateQueries({ queryKey: ['account', userId, 'stats'] })
       setNotice((latest) =>
         latest?.id === current.id

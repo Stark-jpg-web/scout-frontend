@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -17,7 +18,7 @@ export default function WatchedHistory({ user, ar }) {
       <h2>{ar ? 'تمت المشاهدة' : 'Watched'}</h2>
       <p className="text-muted">{ar ? 'خاص بك فقط' : 'Only visible to you'}</p>
       {query.isPending ? (
-        <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>
+        <LoadingSkeleton variant="rows" />
       ) : query.isError ? (
         <button onClick={() => query.refetch()}>
           {ar ? 'إعادة المحاولة' : 'Retry'}

@@ -1,3 +1,4 @@
+import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useState, Fragment } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -70,9 +71,7 @@ export default function ActivityTimeline({
           </select>
         </label>
       )}
-      {!preview && query.isPending && (
-        <p role="status">{ar ? 'جارٍ التحميل' : 'Loading'}</p>
-      )}
+      {!preview && query.isPending && <LoadingSkeleton variant="rows" />}
       {!preview && query.isError && (
         <p role="alert">
           {ar ? 'النشاط غير متاح' : 'Activity unavailable'}{' '}

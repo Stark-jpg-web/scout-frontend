@@ -1,4 +1,8 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query'
+import {
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   fetchTrending,
@@ -145,12 +149,30 @@ export function useSearchMedia(query, type = 'movie', page = 1) {
 
 export function useMediaDetails(type = 'movie', id) {
   const language = useCurrentLanguage()
-  return useQuery({
-    queryKey: mediaKeys.detail(type, id, language),
-    queryFn: ({ signal }) => fetchMediaDetails(type, id, language, signal),
+  const client = useQueryClient()
+  const key = mediaKeys.detail(type, id, language)
+  const coreKey = [...key, 'core']
+  const early = useQuery({
+    queryKey: coreKey,
+    enabled: false,
+    queryFn: () => null,
+    gcTime: 60_000,
+  })
+  const complete = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) =>
+      fetchMediaDetails(type, id, language, signal, (core) => {
+        if (!signal.aborted) client.setQueryData(coreKey, core)
+      }),
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
   })
+  return {
+    ...complete,
+    data: complete.data || early.data,
+    isLoading: complete.isLoading && !early.data,
+    isError: complete.isError && !early.data,
+  }
 }
 
 export function useInfiniteCategory(
