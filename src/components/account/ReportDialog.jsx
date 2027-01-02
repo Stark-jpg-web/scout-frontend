@@ -48,7 +48,14 @@ export default function ReportDialog({
   const [error, setError] = useState('')
 
   const isUser = kind === 'users'
-  const options = isUser ? USER_REASONS : COMMENT_REASONS
+  const isMessage = kind === 'messages'
+  const options = isUser
+    ? USER_REASONS
+    : isMessage
+      ? COMMENT_REASONS.filter(([key]) =>
+          ['harassment', 'hate_speech', 'spam', 'other'].includes(key)
+        )
+      : COMMENT_REASONS
   const selected = options.find(([key]) => key === category)
   const wordCount = countWords(details)
   const overLimit = wordCount > MAX_WORDS
@@ -57,9 +64,13 @@ export default function ReportDialog({
     ? ar
       ? 'الإبلاغ عن حساب'
       : 'Report account'
-    : ar
-      ? 'الإبلاغ عن تعليق'
-      : 'Report comment'
+    : isMessage
+      ? ar
+        ? 'الإبلاغ عن رسالة'
+        : 'Report message'
+      : ar
+        ? 'الإبلاغ عن تعليق'
+        : 'Report comment'
 
   async function submit() {
     if (busy || !category || overLimit) return
@@ -93,9 +104,7 @@ export default function ReportDialog({
     <ProfileDialog
       title={title}
       dirty={!!category || !!details.trim()}
-      discardLabel={
-        ar ? 'إلغاء هذا البلاغ؟' : 'Discard this report?'
-      }
+      discardLabel={ar ? 'إلغاء هذا البلاغ؟' : 'Discard this report?'}
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -223,7 +232,17 @@ export default function ReportDialog({
               {targetLabel && (
                 <p>
                   <span className="text-muted">
-                    {isUser ? (ar ? 'الحساب: ' : 'Account: ') : ar ? 'التعليق: ' : 'Comment: '}
+                    {isUser
+                      ? ar
+                        ? 'الحساب: '
+                        : 'Account: '
+                      : isMessage
+                        ? ar
+                          ? 'الرسالة: '
+                          : 'Message: '
+                        : ar
+                          ? 'التعليق: '
+                          : 'Comment: '}
                   </span>
                   <strong>{targetLabel}</strong>
                 </p>
@@ -232,7 +251,9 @@ export default function ReportDialog({
                 <span className="text-muted">
                   {ar ? 'السبب: ' : 'Reason: '}
                 </span>
-                <strong>{selected ? (ar ? selected[2] : selected[1]) : category}</strong>
+                <strong>
+                  {selected ? (ar ? selected[2] : selected[1]) : category}
+                </strong>
               </p>
               {details.trim() && (
                 <p className="whitespace-pre-wrap text-muted" dir="auto">
@@ -240,6 +261,13 @@ export default function ReportDialog({
                 </p>
               )}
             </div>
+            {isMessage && (
+              <p className="text-sm text-muted">
+                {ar
+                  ? 'ستشارك الرسالة المُبلغ عنها مع المشرفين لمراجعتها.'
+                  : 'The reported message will be shared with moderators for review.'}
+              </p>
+            )}
             <p className="text-xs text-muted">
               {ar
                 ? 'تصل البلاغات فقط للمشرفين والإدارة لمراجعتها بسرية.'

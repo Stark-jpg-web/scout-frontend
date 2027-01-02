@@ -6,6 +6,7 @@ import BrandLogo from '../ui/BrandLogo'
 import PreferencesControls from '../ui/PreferencesControls'
 import SettingsDropdown from '../ui/SettingsDropdown'
 import AccountButton from '../account/AccountButton'
+import MessagesButton from '../messaging/MessagesButton'
 import NotificationBell from '../account/NotificationBell'
 import { useAccountActions, useSession } from '../../hooks/useSession'
 import { useDismissMenu } from '../../hooks/useDismissMenu'
@@ -100,6 +101,7 @@ export default function Navbar() {
           <div className="hidden md:block">
             <SettingsDropdown />
           </div>
+          <MessagesButton />
           <NotificationBell key={user?._id || 'guest'} />
           <AccountButton />
           <button

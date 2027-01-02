@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { scoutRequest } from '../../services/scoutApi'
 
 const KIND_LABELS = {
+  messages: ['Private message report', 'بلاغ عن رسالة خاصة'],
   reviews: ['Review report', 'بلاغ عن مراجعة'],
   replies: ['Reply report', 'بلاغ عن رد'],
   users: ['Account report', 'بلاغ عن حساب'],
@@ -19,7 +20,8 @@ export default function ReportQueue({ ar }) {
     queryFn: () =>
       scoutRequest('/community/reports?page=' + page).then((r) => r.data),
   })
-  async function resolve(id, decision, isUserReport) {
+  async function resolve(id, decision, kind) {
+    const isUserReport = kind === 'users'
     setBusy(true)
     setMessage('')
     try {
@@ -28,22 +30,26 @@ export default function ReportQueue({ ar }) {
         body: { decision },
       })
       setMessage(
-        decision === 'delete'
-          ? (ar
-              ? 'عدد تعليقات المستخدم المحذوفة بسبب بلاغات: '
-              : 'Author’s comments deleted after reports: ') +
+        kind === 'messages'
+          ? ar
+            ? 'تم تحديث بلاغ الرسالة'
+            : 'Message report updated'
+          : decision === 'delete'
+            ? (ar
+                ? 'عدد تعليقات المستخدم المحذوفة بسبب بلاغات: '
+                : 'Author’s comments deleted after reports: ') +
               r.data.reportedDeletionCount
-          : decision === 'dismiss'
-            ? ar
-              ? 'تم إغلاق البلاغ'
-              : 'Report dismissed'
-            : isUserReport
+            : decision === 'dismiss'
               ? ar
-                ? 'تم الاحتفاظ بالحساب'
-                : 'Account kept'
-              : ar
-                ? 'تم الاحتفاظ بالمحتوى'
-                : 'Content kept'
+                ? 'تم إغلاق البلاغ'
+                : 'Report dismissed'
+              : isUserReport
+                ? ar
+                  ? 'تم الاحتفاظ بالحساب'
+                  : 'Account kept'
+                : ar
+                  ? 'تم الاحتفاظ بالمحتوى'
+                  : 'Content kept'
       )
       await client.invalidateQueries({ queryKey: ['account', 'reports'] })
     } catch (e) {
@@ -99,20 +105,25 @@ export default function ReportQueue({ ar }) {
             </div>
             {!isUserReport ? (
               <>
-                <p>
-                  {ar
-                    ? 'التعليقات المحذوفة بعد بلاغات'
-                    : 'Comments deleted after reports'}{' '}
-                  · {r.author?.reportedDeletionCount || 0}
-                </p>
+                {r.kind !== 'messages' && (
+                  <p>
+                    {ar
+                      ? 'التعليقات المحذوفة بعد بلاغات'
+                      : 'Comments deleted after reports'}{' '}
+                    · {r.author?.reportedDeletionCount || 0}
+                  </p>
+                )}
                 <blockquote className="community-content" dir="auto">
-                  {r.content || (ar ? 'التعليق غير متاح' : 'Comment unavailable')}
+                  {r.content ||
+                    (ar ? 'التعليق غير متاح' : 'Comment unavailable')}
                 </blockquote>
               </>
             ) : (
               r.unavailable && (
                 <p className="text-sm text-muted">
-                  {ar ? 'هذا الحساب لم يعد متاحاً.' : 'This account is no longer available.'}
+                  {ar
+                    ? 'هذا الحساب لم يعد متاحاً.'
+                    : 'This account is no longer available.'}
                 </p>
               )
             )}
@@ -125,14 +136,14 @@ export default function ReportQueue({ ar }) {
               <button
                 className="profile-button"
                 disabled={busy || r.unavailable}
-                onClick={() => resolve(r._id, 'keep', isUserReport)}
+                onClick={() => resolve(r._id, 'keep', r.kind)}
               >
                 {ar ? 'احتفاظ' : 'Keep'}
               </button>
               <button
                 className="profile-button"
                 disabled={busy}
-                onClick={() => resolve(r._id, 'dismiss', isUserReport)}
+                onClick={() => resolve(r._id, 'dismiss', r.kind)}
               >
                 {ar ? 'إغلاق البلاغ' : 'Dismiss'}
               </button>
@@ -140,7 +151,7 @@ export default function ReportQueue({ ar }) {
                 <button
                   className="community-remove"
                   disabled={busy || r.unavailable}
-                  onClick={() => resolve(r._id, 'delete', isUserReport)}
+                  onClick={() => resolve(r._id, 'delete', r.kind)}
                 >
                   {ar ? 'حذف' : 'Delete'}
                 </button>
