@@ -623,3 +623,13 @@ html[data-reduced-motion='true'] *::after {
   height: clamp(260px, 32vw, 440px);
   background-size: cover;
 }
+.profile-subsection {
+  margin-block: 24px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.profile-subsection h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}

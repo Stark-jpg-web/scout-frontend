@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 export default function PrivacyPage({ terms = false }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const sections = terms
     ? ['termsUse', 'termsContent', 'termsAccount']
     : [
@@ -33,6 +33,20 @@ export default function PrivacyPage({ terms = false }) {
           </p>
         </section>
       ))}
+      {!terms && (
+        <section className="mt-7">
+          <h2 className="text-lg font-semibold text-foreground">
+            {i18n.language.startsWith('ar')
+              ? 'مشاركة مكتبتك'
+              : 'Sharing your library'}
+          </h2>
+          <p className="mt-2 text-sm leading-7 text-muted">
+            {i18n.language.startsWith('ar')
+              ? 'يمكنك اختيار من يرى المفضلة وقائمة المشاهدة والنشاط والتقييمات من إعدادات خصوصية ملفك: الجميع، المتابعون المقبولون، الأصدقاء (متابعة متبادلة مقبولة)، أو أنت فقط. تبدأ المفضلة وقائمة المشاهدة خاصتين للحسابات الجديدة؛ تبقى اختياراتك الحالية كما هي. لا تُشارك الملاحظات الشخصية في ملفك العام. التعليقات المنشورة على صفحات الأعمال عامة.'
+              : 'Choose who can see your favorites, watchlist, activity and ratings in your profile privacy settings: everyone, accepted followers, friends (mutual accepted follows), or only you. Favorites and watchlist start private for new accounts; existing choices are kept. Personal notes are never included in public profile collections. Comments posted on media pages are public.'}
+          </p>
+        </section>
+      )}
       <Link
         to="/"
         className="mt-8 inline-block text-sm font-semibold text-primary underline"

@@ -88,7 +88,15 @@ export function useAccountActions() {
   return {
     acceptSession: async (result) => {
       await queryClient.cancelQueries({ queryKey: sessionKey })
+      if (queryClient.getQueryData(sessionKey)?._id !== result.data.user._id) {
+        await queryClient.cancelQueries(privateQueries)
+        queryClient.removeQueries(privateQueries)
+      }
       queryClient.setQueryData(sessionKey, result.data.user)
+      await queryClient.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          ['public-profile', 'social'].includes(queryKey[0]),
+      })
       announceSessionChange('login')
     },
     signOut: async () => {

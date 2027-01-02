@@ -204,11 +204,11 @@ export default function ProfilePage() {
   const favoritesPrivacy =
     user?.preferences?.favoritesPrivacy ||
     stats.data?.favoritesPrivacy ||
-    'public'
+    'only_me'
   const watchlistPrivacy =
     user?.preferences?.watchlistPrivacy ||
     stats.data?.watchlistPrivacy ||
-    'public'
+    'only_me'
   const activity =
     stats.data?.activity ||
     (stats.data?.recent || []).map((item) => ({
@@ -217,8 +217,6 @@ export default function ProfilePage() {
       rating: item.userRating,
       at: null,
     }))
-  const ratedActivity = activity.filter((item) => item.action === 'rated')
-  const nonRatedActivity = activity.filter((item) => item.action !== 'rated')
   const activityLabel = (item) =>
     item.action === 'favorited'
       ? L('Added to favorites', 'أضيف إلى المفضلة')
@@ -808,11 +806,9 @@ export default function ProfilePage() {
                   <option value="followers">
                     {L('Accepted followers', 'المتابعون المقبولون')}
                   </option>
-                  {activityPrivacy === 'friends' && (
-                    <option value="friends">
-                      {L('Legacy Friends — private', 'الأصدقاء سابقاً — خاص')}
-                    </option>
-                  )}
+                  <option value="friends">
+                    {L('Friends (mutual follows)', 'الأصدقاء (متابعة متبادلة)')}
+                  </option>
                   <option value="only_me">{L('Only me', 'أنا فقط')}</option>
                 </select>
               </label>
@@ -821,8 +817,8 @@ export default function ProfilePage() {
           {user && activityPrivacy === 'friends' && (
             <p className="text-muted text-xs">
               {L(
-                'Your legacy Friends setting stays private. Choose Followers in Privacy to share with accepted followers.',
-                'يبقى إعداد الأصدقاء القديم خاصاً. اختر المتابعين في الخصوصية للمشاركة مع المتابعين المقبولين.'
+                'Friends means people you follow who also follow you. Both follows must be accepted.',
+                'الأصدقاء هم من تتابعهم ويتابعونك أيضاً، بعد قبول المتابعتين.'
               )}
             </p>
           )}
@@ -832,9 +828,9 @@ export default function ProfilePage() {
             </button>
           ) : activity.length ? (
             <>
-              {nonRatedActivity.length > 0 && (
+              {activity.length > 0 && (
                 <div className="profile-activity">
-                  {nonRatedActivity.map((item) => (
+                  {activity.map((item) => (
                     <Link
                       key={`${item.action}:${item.mediaType}:${item.mediaId}`}
                       to={`/${item.mediaType}/${item.mediaId}`}
@@ -858,35 +854,6 @@ export default function ProfilePage() {
                   ))}
                 </div>
               )}
-              {ratedActivity.length > 0 && (
-                <div className="profile-subsection">
-                  <h3>{L('Rated movies', 'الأفلام المقيمة')}</h3>
-                  <div className="profile-activity">
-                    {ratedActivity.map((item) => (
-                      <Link
-                        key={`rated:${item.mediaType}:${item.mediaId}`}
-                        to={`/${item.mediaType}/${item.mediaId}`}
-                      >
-                        <span className="profile-activity-copy">
-                          <span>{item.title || `#${item.mediaId}`}</span>
-                          {item.at && (
-                            <small className="text-muted">
-                              {new Date(item.at).toLocaleDateString(language, {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </small>
-                          )}
-                        </span>
-                        <span className="profile-activity-kind text-primary">
-                          {activityLabel(item)}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
             </>
           ) : (
             <div className="profile-quiet">
@@ -906,6 +873,9 @@ export default function ProfilePage() {
             </div>
           )}
         </section>
+      )}
+      {user && tab === 'activity' && (
+        <ProfileCollection ownerId={user._id} kind="rated" subsection />
       )}
       {tab === 'preferences' && (
         <section className="profile-section profile-stack">
@@ -1013,14 +983,12 @@ export default function ProfilePage() {
                       <option value="followers">
                         {L('Accepted followers', 'المتابعون المقبولون')}
                       </option>
-                      {value === 'friends' && (
-                        <option value="friends">
-                          {L(
-                            'Legacy Friends — private',
-                            'الأصدقاء سابقاً — خاص'
-                          )}
-                        </option>
-                      )}
+                      <option value="friends">
+                        {L(
+                          'Friends (mutual follows)',
+                          'الأصدقاء (متابعة متبادلة)'
+                        )}
+                      </option>
                       <option value="only_me">{L('Only me', 'أنا فقط')}</option>
                     </select>
                   </label>

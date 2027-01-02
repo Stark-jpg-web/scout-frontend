@@ -83,14 +83,21 @@ export default function PrivacyTab({ user, ar }) {
           {ar ? arabic : en}
           <select
             disabled={busy}
-            value={prefs[key] || 'public'}
+            value={
+              prefs[key] ||
+              (['favoritesPrivacy', 'watchlistPrivacy'].includes(key)
+                ? 'only_me'
+                : 'public')
+            }
             onChange={(e) => change(key, e.target.value)}
           >
-            {prefs[key] === 'friends' && (
+            {[
+              'activityPrivacy',
+              'favoritesPrivacy',
+              'watchlistPrivacy',
+            ].includes(key) && (
               <option value="friends">
-                {ar
-                  ? 'إعداد الأصدقاء القديم — خاص حتى تغييره'
-                  : 'Legacy Friends — private until you choose'}
+                {ar ? 'الأصدقاء (متابعة متبادلة)' : 'Friends (mutual follows)'}
               </option>
             )}
             <option value="public">{ar ? 'الجميع' : 'Everyone'}</option>
@@ -101,6 +108,11 @@ export default function PrivacyTab({ user, ar }) {
           </select>
         </label>
       ))}
+      <p className="text-muted text-sm">
+        {ar
+          ? 'الأصدقاء هم من تتابعهم ويتابعونك أيضاً بعد قبول المتابعتين. المفضلة وقائمة المشاهدة خاصتان للحسابات الجديدة حتى تختار مشاركتهما.'
+          : 'Friends are people you follow who also follow you, with both follows accepted. Favorites and watchlist start private for new accounts until you share them.'}
+      </p>
       <label className="flex gap-2">
         <input
           type="checkbox"

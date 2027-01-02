@@ -15,17 +15,23 @@ import useStore from '../store/useStore'
 
 export default function PublicProfilePage() {
   const { username } = useParams()
-  const { data: viewer } = useSession()
+  const {
+    data: viewer,
+    isPending: sessionPending,
+    isError: sessionError,
+  } = useSession()
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const language = ar ? 'ar-SA' : 'en-US'
   const [now, setNow] = useState(() => Date.now())
   const query = useQuery({
     queryKey: ['public-profile', username, viewer?._id || 'guest'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       accountRequest(`/profile/${encodeURIComponent(username)}`, {
         method: 'GET',
+        signal,
       }),
+    enabled: !sessionPending && !sessionError,
     retry: false,
   })
   const user = query.data?.data.user
@@ -63,7 +69,7 @@ export default function PublicProfilePage() {
     )
     return () => clearTimeout(timer)
   }, [user?.status?.expiresAt, now])
-  if (query.isPending)
+  if (query.isPending && !sessionError)
     return <p role="status">{ar ? 'جارٍ تحميل الملف…' : 'Loading profile…'}</p>
   if (query.isError || !user)
     return (
@@ -209,52 +215,7 @@ export default function PublicProfilePage() {
       ))}
       <ProfileCollection ownerId={user._id} kind="favorites" preview />
       <ProfileCollection ownerId={user._id} kind="watchlist" preview />
-      {user.ratedMovies?.length > 0 && (
-        <section className="profile-section">
-          <h2>{ar ? 'الأفلام المقيمة' : 'Rated movies'}</h2>
-          <div className="profile-posters profile-library-posters mt-5">
-            {user.ratedMovies.map((item) => (
-              <article
-                className="profile-rated-title"
-                key={`${item.mediaType}:${item.mediaId}`}
-              >
-                <Link to={`/${item.mediaType}/${item.mediaId}`}>
-                  <div className="profile-poster">
-                    {item.posterPath ? (
-                      <img
-                        src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span>🎬</span>
-                    )}
-                    <span className="profile-rating-badge">
-                      ★ {item.userRating}/10
-                    </span>
-                  </div>
-                  <p className="text-sm mt-2">
-                    {item.title || (ar ? 'عرض العمل' : 'View title')}
-                  </p>
-                </Link>
-                {item.comments?.map((comment, index) => (
-                  <p
-                    className="profile-rated-comment"
-                    dir={comment.containsSpoilers ? 'auto' : undefined}
-                    key={`${item.mediaId}:${index}`}
-                  >
-                    {comment.containsSpoilers
-                      ? ar
-                        ? 'تعليق يحتوي على حرق'
-                        : 'Spoiler comment'
-                      : comment.content}
-                  </p>
-                ))}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      <ProfileCollection ownerId={user._id} kind="rated" subsection />
       {user.activity?.length > 0 && (
         <section className="profile-section">
           <h2>{ar ? 'النشاط الأخير' : 'Recent activity'}</h2>
