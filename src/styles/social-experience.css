@@ -1,0 +1,151 @@
+.scout-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: start;
+}
+.scout-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-elevated);
+  color: var(--primary);
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.scout-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scout-identity-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.scout-identity-text strong,
+.scout-identity-text bdi {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scout-identity-text bdi {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.scout-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 16px;
+}
+.scout-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.scout-list-covers {
+  display: flex;
+  overflow: hidden;
+  height: 140px;
+  align-items: stretch;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+}
+.scout-list-covers img {
+  width: 25%;
+  flex: 1;
+  object-fit: cover;
+  min-width: 0;
+}
+.scout-list-entry {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: start;
+}
+.scout-list-entry img,
+.scout-activity-poster {
+  width: 48px;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.scout-list-entry-content {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scout-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.scout-list-actions button,
+.scout-list-actions a {
+  min-height: 44px;
+}
+.scout-picker {
+  display: grid;
+  gap: 8px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.scout-picker button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: start;
+  min-height: 44px;
+}
+.scout-picker img {
+  width: 42px;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.scout-timeline-day {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.scout-timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.scout-timeline-row small {
+  display: block;
+  color: var(--muted);
+}
+.community-identity {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.community-identity bdi {
+  margin-inline-start: 0;
+}
+
+/* Keep four signed-in controls usable on the narrowest phones in either direction. */
+@media (max-width: 380px) {
+  .scout-navbar-row { padding-inline: 8px; gap: 4px; }
+  .scout-navbar-row > div { gap: 4px; min-width: 0; }
+  .scout-navbar-row .notification-bell,
+  .scout-navbar-row .profile-mobile-toggle { min-width: 44px; padding-inline: 8px; }
+  .scout-navbar-wordmark { display: none; }
+}

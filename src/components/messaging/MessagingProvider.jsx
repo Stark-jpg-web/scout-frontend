@@ -1,3 +1,4 @@
+import { historyOptions, newestChat } from '../../services/messageQueries'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
@@ -23,6 +24,17 @@ function AccountMessaging({ user, children }) {
   const [status, setStatus] = useState('connecting')
   const [notice, setNotice] = useState(null)
   const previous = useRef(null)
+  const [pending, setPending] = useState([])
+  const queue = useRef(new Map())
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    const pendingQueue=queue.current
+    return () => {
+      alive.current = false
+      pendingQueue.clear()
+    }
+  }, [])
   const client = useQueryClient()
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
@@ -63,13 +75,98 @@ function AccountMessaging({ user, children }) {
       window.removeEventListener('online', reconcile)
     }
   }, [user, client])
+  const newestId = newestChat(inbox.data)?._id
+  useEffect(() => {
+    if (
+      !user ||
+      !newestId ||
+      document.visibilityState !== 'visible' ||
+      navigator.onLine === false ||
+      navigator.connection?.saveData ||
+      /2g/.test(navigator.connection?.effectiveType || '')
+    )
+      return
+    let cancel
+    const warm = () => {
+      if (document.visibilityState === 'visible')
+        void client.prefetchInfiniteQuery(historyOptions(user._id, newestId))
+    }
+    const loaded = () => {
+      if (window.requestIdleCallback) {
+        const idle = window.requestIdleCallback(warm, { timeout: 4000 })
+        cancel = () => window.cancelIdleCallback(idle)
+      } else {
+        const timer = setTimeout(warm, 1200)
+        cancel = () => clearTimeout(timer)
+      }
+    }
+    if (document.readyState === 'complete') loaded()
+    else window.addEventListener('load', loaded, { once: true })
+    return () => {
+      window.removeEventListener('load', loaded)
+      cancel?.()
+    }
+  }, [user, newestId, client])
+  const performSend = async (message) => {
+    if (queue.current.has(message.clientId)) return
+    queue.current.set(message.clientId, true)
+    setPending((old) => [
+      ...old.filter((m) => m.clientId !== message.clientId),
+      { ...message, failed: false, sending: true },
+    ])
+    try {
+      const result = await scoutRequest('/messaging/send', {
+        method: 'POST',
+        body: {
+          recipient: message.recipient,
+          text: message.body,
+          clientId: message.clientId,
+        },
+      })
+      if (!alive.current) return
+      const saved = {
+        ...result.data.message,
+        recipient: message.recipient,
+        threadId: result.data.thread._id,
+        sending: false,
+      }
+      setPending((old) =>
+        old.map((m) => (m.clientId === message.clientId ? saved : m))
+      )
+      await client.invalidateQueries({
+        queryKey: ['account', user._id, 'messages'],
+      })
+      return result.data
+    } catch (e) {
+      if (alive.current)
+        setPending((old) =>
+          old.map((m) =>
+            m.clientId === message.clientId && m.sending
+              ? {
+                  ...m,
+                  sending: false,
+                  failed: true,
+                  permanent:
+                    e.status === 403 || e.status === 400 || e.status === 409,
+                }
+              : m
+          )
+        )
+    } finally {
+      queue.current.delete(message.clientId)
+    }
+  }
   useEffect(() => {
     const current = inbox.data
     if (!current) return
-    const newest = current.arrival || current.items[0]
+    const newest = current.arrival
     if (
       previous.current &&
-      current.unread > previous.current.unread &&
+      newest?.messageId &&
+      newest.messageId !== previous.current.arrival?.messageId &&
+      (!previous.current.arrival?.createdAt ||
+        new Date(newest.createdAt) >=
+          new Date(previous.current.arrival.createdAt)) &&
       newest &&
       !newest.blocked &&
       location.pathname !== '/messages/' + newest._id
@@ -85,7 +182,16 @@ function AccountMessaging({ user, children }) {
   }, [notice])
   return (
     <MessagingContext.Provider
-      value={{ status, unread: inbox.data?.unread || 0 }}
+      value={{
+        status,
+        unread: inbox.data?.unread || 0,
+        pending,
+        performSend,
+        discard: (id) =>
+          setPending((old) => old.filter((m) => m.clientId !== id)),
+        reconcile: (ids) =>
+          setPending((old) => old.filter((m) => !ids.includes(m.clientId))),
+      }}
     >
       {children}
       {notice &&

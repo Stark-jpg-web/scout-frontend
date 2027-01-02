@@ -10,7 +10,16 @@ import { useSession } from '../hooks/useSession'
 import { useMessaging } from '../hooks/useMessaging'
 import { scoutRequest } from '../services/scoutApi'
 import ReportDialog from '../components/account/ReportDialog'
-import { avatarUrl } from '../services/profileApi'
+import UserIdentity from '../components/account/UserIdentity'
+import {
+  historyOptions,
+  newestChat,
+  mergeMessages,
+} from '../services/messageQueries'
+import MessageActions from '../components/messaging/MessageActions'
+import MediaPicker from '../components/media/MediaPicker'
+import ProfileDialog from '../components/account/ProfileDialog'
+import { getImageUrl } from '../utils/constants'
 
 export default function MessagesPage() {
   const { data: user, isPending } = useSession()
@@ -39,11 +48,33 @@ function Messenger({ user, ar }) {
   const recipient = search.get('to')
   const [requests, setRequests] = useState(false)
   const [page, setPage] = useState(1)
-  const [text, setText] = useState('')
+  const draftKey = [
+    'account',
+    user._id,
+    'chat-draft',
+    id || recipient || 'inbox',
+  ]
+  const draftClient = useQueryClient()
+  const [text, setTextState] = useState(
+    () => draftClient.getQueryData(draftKey) || ''
+  )
+  const setText = (value) => {
+    setTextState(value)
+    draftClient.setQueryData(draftKey, value)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [reportId, setReportId] = useState(null)
-  const retry = useRef(null)
+  const [action, setAction] = useState(null)
+  const [editText, setEditText] = useState('')
+  const [themeOpen, setThemeOpen] = useState(false)
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const endRef = useRef(null)
   const historyRef = useRef(null)
   const nearBottom = useRef(true)
@@ -51,7 +82,13 @@ function Messenger({ user, ar }) {
   const acknowledgedRead = useRef(0)
   const navigate = useNavigate()
   const client = useQueryClient()
-  const { status } = useMessaging()
+  const {
+    status,
+    pending = [],
+    performSend,
+    discard,
+    reconcile,
+  } = useMessaging()
   const prefix = ['account', user._id, 'messages']
   const inbox = useQuery({
     queryKey: [...prefix, 'inbox', requests, page],
@@ -71,25 +108,39 @@ function Messenger({ user, ar }) {
   })
   const threadId = id || peerQuery.data?.thread?._id
   const history = useInfiniteQuery({
-    queryKey: [...prefix, 'history', threadId],
-    queryFn: ({ pageParam, signal }) =>
-      scoutRequest(
-        `/messaging/${threadId}/messages${pageParam ? '?before=' + pageParam : ''}`,
-        { signal }
-      ).then((r) => r.data),
-    initialPageParam: null,
-    getNextPageParam: (last) => (last.hasMore ? last.items[0]?.seq : undefined),
+    ...historyOptions(user._id, threadId),
     enabled: !!threadId,
-    staleTime: 0,
   })
+  const autoThread = newestChat(inbox.data)?._id
+  useEffect(() => {
+    if (!id && !recipient && !requests && !search.has('list') && autoThread)
+      navigate('/messages/' + autoThread, { replace: true })
+  }, [id, recipient, requests, search, autoThread, navigate])
   const latest = history.data?.pages[0]
   const peer = latest?.peer || peerQuery.data?.peer
   const thread = latest?.thread || peerQuery.data?.thread
-  const items =
+  const savedItems =
     history.data?.pages
       .slice()
       .reverse()
       .flatMap((p) => p.items) || []
+  const matching = pending.filter(
+    (m) =>
+      (peer && m.recipient === peer._id) ||
+      (threadId && m.threadId === threadId)
+  )
+  const items = mergeMessages(savedItems, matching, user._id)
+  const receivedIds = savedItems
+    .filter(
+      (m) =>
+        m.sender === user._id && matching.some((p) => p.clientId === m.clientId)
+    )
+    .map((m) => m.clientId)
+    .join(',')
+  useEffect(() => {
+    if (receivedIds) reconcile?.(receivedIds.split(','))
+  }, [receivedIds, reconcile])
+  const outstanding = matching.some((m) => m.sending || m.failed)
   const lastSeq = latest?.items.at(-1)?.seq
   const lastReceivedSeq = latest?.items
     .filter((m) => m.sender !== user._id)
@@ -150,42 +201,62 @@ function Messenger({ user, ar }) {
   }, [threadId, history.data, latest?.thread.readThrough, user._id, client])
   useEffect(() => {
     if (nearBottom.current) endRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [lastSeq, threadId])
+  }, [lastSeq, threadId, items.length])
   const refresh = () => client.invalidateQueries({ queryKey: prefix })
   const send = async (event) => {
     event.preventDefault()
-    if (busy || !text.trim() || !peer) return
+    if (!text.trim() || !peer || !performSend || (!thread && outstanding))
+      return
+    const message = {
+      clientId: crypto.randomUUID(),
+      recipient: peer._id,
+      threadId,
+      body: text.trim(),
+      createdAt: new Date().toISOString(),
+      sender: user._id,
+    }
+    setText('')
+    setError('')
+    nearBottom.current = true
+    const result = await performSend(message)
+    if (result && !threadId && active.current)
+      navigate('/messages/' + result.thread._id, { replace: true })
+  }
+  const updateMessage = async () => {
+    if (!action || busy) return
     setBusy(true)
     setError('')
-    const payload = text
-    if (
-      !retry.current ||
-      retry.current.text !== payload ||
-      retry.current.recipient !== peer._id
-    )
-      retry.current = {
-        text: payload,
-        recipient: peer._id,
-        clientId: crypto.randomUUID(),
-      }
     try {
-      const result = await scoutRequest('/messaging/send', {
-        method: 'POST',
-        body: retry.current,
-      })
-      retry.current = null
-      setText('')
-      nearBottom.current = true
-      navigate('/messages/' + result.data.thread._id, { replace: true })
-      await refresh()
-    } catch (e) {
-      setError(
-        ar
-          ? e.status === 403
-            ? 'المراسلة غير متاحة لهذا الحساب.'
-            : 'تعذر إرسال الرسالة. يمكنك إعادة المحاولة.'
-          : e.message
+      await scoutRequest(
+        '/messaging/' + threadId + '/messages/' + action.message._id,
+        {
+          method: action.kind === 'edit' ? 'PATCH' : 'DELETE',
+          body:
+            action.kind === 'edit'
+              ? { text: editText, revision: action.message.revision || 0 }
+              : undefined,
+        }
       )
+      setAction(null)
+      await refresh()
+    } catch {
+      setError(ar ? 'تعذر تحديث الرسالة' : 'Could not update message')
+      await refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
+  const changeTheme = async (path) => {
+    setBusy(true)
+    try {
+      await scoutRequest('/messaging/' + threadId + '/theme', {
+        method: 'PATCH',
+        body: { backdropPath: path },
+      })
+      setThemeOpen(false)
+      await refresh()
+    } catch {
+      setError(ar ? 'تعذر تغيير الخلفية' : 'Could not change backdrop')
     } finally {
       setBusy(false)
     }
@@ -214,7 +285,12 @@ function Messenger({ user, ar }) {
     !latest?.blocked &&
     (thread ? thread.status === 'accepted' : peerQuery.data?.canSend)
   return (
-    <section className="chat-shell" dir={ar ? 'rtl' : 'ltr'}>
+    <section
+      className={
+        'chat-shell ' + (threadId || recipient ? 'chat-open' : 'chat-listing')
+      }
+      dir={ar ? 'rtl' : 'ltr'}
+    >
       <aside className="chat-sidebar">
         <h1>{ar ? 'الرسائل' : 'Messages'}</h1>
         <div className="chat-tabs">
@@ -234,7 +310,12 @@ function Messenger({ user, ar }) {
                   : 'Requests'
                 : ar
                   ? 'الوارد'
-                  : 'Inbox'}
+                  : 'Inbox'}{' '}
+              <span className="chat-tab-count">
+                {value
+                  ? inbox.data?.requestCount || 0
+                  : inbox.data?.inboxUnread || 0}
+              </span>
             </button>
           ))}
         </div>
@@ -253,14 +334,23 @@ function Messenger({ user, ar }) {
             to={'/messages/' + item._id}
             key={item._id}
           >
-            <span>
-              {item.peer?.firstName ||
-                item.peer?.username ||
-                item.peer?.name ||
-                (ar ? 'حساب غير متاح' : 'Unavailable account')}{' '}
-              <bdi className="text-muted">
-                @{item.peer?.username || item.peer?.name}
-              </bdi>
+            <span className="chat-row-copy">
+              <UserIdentity user={item.peer} />
+              <span className="chat-preview" dir="auto">
+                {item.previewDeleted
+                  ? ar
+                    ? 'أزيلت الرسالة'
+                    : 'Message removed'
+                  : (item.previewOwn ? (ar ? 'أنت: ' : 'You: ') : '') +
+                    (item.preview || '')}
+              </span>
+              <time className="chat-row-time">
+                {item.updatedAt &&
+                  new Date(item.updatedAt).toLocaleTimeString(
+                    ar ? 'ar-EG' : 'en-US',
+                    { hour: '2-digit', minute: '2-digit' }
+                  )}
+              </time>
             </span>
             {item.unread > 0 && (
               <span className="chat-unread">{item.unread}</span>
@@ -287,19 +377,35 @@ function Messenger({ user, ar }) {
         </div>
       </aside>
       <div className="chat-conversation">
-        {peer && (
+        {(peer || threadId || recipient) && (
           <header className="chat-heading">
-            {avatarUrl(peer.avatar?.url) && (
-              <img
-                className="chat-avatar"
-                src={avatarUrl(peer.avatar.url)}
-                alt=""
-              />
-            )}
-            <Link to={'/u/' + (peer.username || peer._id)}>
-              {peer.firstName || peer.username || peer.name}{' '}
-              <bdi>@{peer.username || peer.name}</bdi>
+            <Link
+              className="chat-back profile-button"
+              to="/messages?list=1"
+              aria-label={ar ? 'الوارد' : 'Inbox'}
+            >
+              {ar ? '→' : '←'}
             </Link>
+            {peer ? (
+              <Link
+                className="chat-peer"
+                to={'/u/' + (peer.username || peer._id)}
+              >
+                <UserIdentity user={peer} />
+              </Link>
+            ) : (
+              <span className="chat-peer">
+                {ar ? 'جارٍ التحميل…' : 'Loading…'}
+              </span>
+            )}
+            {threadId && peer && (
+              <button
+                className="profile-button"
+                onClick={() => setThemeOpen(true)}
+              >
+                {ar ? 'الخلفية' : 'Theme'}
+              </button>
+            )}
           </header>
         )}
         <p className="chat-connection" role="status">
@@ -332,7 +438,14 @@ function Messenger({ user, ar }) {
           </p>
         )}
         <div
-          className="chat-history"
+          className={'chat-history ' + (thread?.theme ? 'chat-cinema' : '')}
+          style={
+            thread?.theme
+              ? {
+                  backgroundImage: `linear-gradient(#15131a99,#15131add),url("${getImageUrl(thread.theme, 'w780')}")`,
+                }
+              : undefined
+          }
           ref={historyRef}
           onScroll={(event) => {
             const node = event.currentTarget
@@ -346,63 +459,112 @@ function Messenger({ user, ar }) {
             <button
               className="profile-button"
               disabled={history.isFetchingNextPage}
-              onClick={() => history.fetchNextPage()}
+              onClick={async () => {
+                const node = historyRef.current
+                const height = node?.scrollHeight || 0
+                const top = node?.scrollTop || 0
+                await history.fetchNextPage()
+                requestAnimationFrame(() => {
+                  if (node) node.scrollTop = top + node.scrollHeight - height
+                })
+              }}
             >
               {ar ? 'رسائل أقدم' : 'Older messages'}
             </button>
           )}
-          {items.map((message) => (
-            <article
+          {items.map((message, i) => (
+            <div
+              key={message.sender + ':' + (message.clientId || message._id)}
               className={
-                'chat-message ' + (message.sender === user._id ? 'own' : '')
+                'chat-line ' + (message.sender === user._id ? 'own' : '')
               }
-              key={message._id}
             >
-              <p dir="auto">
-                {message.deletedAt
-                  ? ar
-                    ? 'أزيلت هذه الرسالة.'
-                    : 'This message was removed.'
-                  : message.body}
-              </p>
-              {message.sender !== user._id && !message.deletedAt && (
-                <button
-                  className="chat-report"
-                  onClick={() => setReportId(message._id)}
+              {(i === 0 ||
+                new Date(items[i - 1].createdAt).toDateString() !==
+                  new Date(message.createdAt).toDateString()) && (
+                <div className="chat-day">
+                  {new Date(message.createdAt).toLocaleDateString(
+                    ar ? 'ar-EG' : 'en-US',
+                    { dateStyle: 'medium' }
+                  )}
+                </div>
+              )}
+              <MessageActions
+                message={message}
+                own={message.sender === user._id}
+                ar={ar}
+                onEdit={() => {
+                  setAction({ kind: 'edit', message })
+                  setEditText(message.body)
+                }}
+                onDelete={() => setAction({ kind: 'delete', message })}
+                onReport={() => setReportId(message._id)}
+                onRetry={() => performSend(message)}
+                onDiscard={() => discard(message.clientId)}
+              >
+                <article
+                  className={
+                    'chat-message ' +
+                    (message.sender === user._id ? 'own' : '') +
+                    (message.sending ? ' chat-new' : '')
+                  }
+                  key={message._id}
                 >
-                  {ar ? 'إبلاغ' : 'Report'}
-                </button>
-              )}
-              {message.sender !== user._id && (
-                <span
-                  className="chat-read-marker"
-                  data-chat-read-seq={message.seq}
-                  aria-hidden="true"
-                />
-              )}
-              <time dateTime={message.createdAt}>
-                {new Date(message.createdAt).toLocaleTimeString(
-                  ar ? 'ar-EG' : 'en',
-                  { hour: '2-digit', minute: '2-digit' }
-                )}
-              </time>
-              {message.sender === user._id && (
-                <span>
-                  {(thread?.readThrough?.[peer?._id] || 0) >= message.seq
-                    ? ar
-                      ? 'مقروءة'
-                      : 'Read'
-                    : (thread?.deliveredThrough?.[peer?._id] || 0) >=
-                        message.seq
+                  <p dir="auto">
+                    {message.deletedAt
                       ? ar
-                        ? 'تم التسليم'
-                        : 'Delivered'
-                      : ar
-                        ? 'تم الإرسال'
-                        : 'Sent'}
-                </span>
-              )}
-            </article>
+                        ? 'أزيلت هذه الرسالة.'
+                        : 'This message was removed.'
+                      : message.body}
+                  </p>
+                  {message.sender !== user._id && (
+                    <span
+                      className="chat-read-marker"
+                      data-chat-read-seq={message.seq}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <time dateTime={message.createdAt}>
+                    {new Date(message.createdAt).toLocaleTimeString(
+                      ar ? 'ar-EG' : 'en',
+                      { hour: '2-digit', minute: '2-digit' }
+                    )}
+                  </time>
+                  {message.editedAt && !message.deletedAt && (
+                    <span>{ar ? 'تم التعديل' : 'Edited'}</span>
+                  )}
+                  {message.sender === user._id &&
+                    !message.sending &&
+                    !message.failed &&
+                    !message.deletedAt && (
+                      <span>
+                        {(thread?.readThrough?.[peer?._id] || 0) >= message.seq
+                          ? ar
+                            ? 'مقروءة'
+                            : 'Read'
+                          : (thread?.deliveredThrough?.[peer?._id] || 0) >=
+                              message.seq
+                            ? ar
+                              ? 'تم التسليم'
+                              : 'Delivered'
+                            : ar
+                              ? 'تم الإرسال'
+                              : 'Sent'}
+                      </span>
+                    )}
+                  {message.failed && (
+                    <div className="chat-failed" role="status">
+                      {ar ? 'تعذر الإرسال' : 'Could not send'}{' '}
+                      {!message.permanent && (
+                        <button onClick={() => performSend(message)}>
+                          {ar ? 'إعادة المحاولة' : 'Retry'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </article>
+              </MessageActions>
+            </div>
           ))}
           <div ref={endRef} />
         </div>
@@ -478,18 +640,83 @@ function Messenger({ user, ar }) {
               rows={3}
               onChange={(event) => setText(event.target.value)}
               placeholder={ar ? 'اكتب رسالة…' : 'Write a message…'}
-              disabled={busy}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  window.matchMedia('(pointer:fine)').matches
+                ) {
+                  e.preventDefault()
+                  e.currentTarget.form.requestSubmit()
+                }
+              }}
+              disabled={!thread && outstanding}
             />
-            <button className="profile-primary" disabled={busy || !text.trim()}>
-              {busy
-                ? ar
-                  ? 'جارٍ الإرسال…'
-                  : 'Sending…'
-                : ar
-                  ? 'إرسال'
-                  : 'Send'}
+            <button
+              className="profile-primary"
+              disabled={!text.trim() || (!thread && outstanding)}
+            >
+              {ar ? 'إرسال' : 'Send'}
             </button>
           </form>
+        )}
+        {themeOpen && (
+          <ProfileDialog
+            title={ar ? 'خلفية المحادثة' : 'Chat backdrop'}
+            onClose={() => setThemeOpen(false)}
+          >
+            <button
+              className="profile-button"
+              disabled={busy}
+              onClick={() => changeTheme('')}
+            >
+              {ar ? 'خلفية Scout' : 'Scout default'}
+            </button>
+            <MediaPicker
+              backdrop
+              disabled={busy}
+              onSelect={(m) => changeTheme(m.backdrop_path)}
+            />
+            {error && <p role="alert">{error}</p>}
+          </ProfileDialog>
+        )}
+        {action && (
+          <ProfileDialog
+            title={
+              action.kind === 'edit'
+                ? ar
+                  ? 'تعديل الرسالة'
+                  : 'Edit message'
+                : ar
+                  ? 'حذف لدى الجميع؟'
+                  : 'Delete for everyone?'
+            }
+            onClose={() => setAction(null)}
+          >
+            {action.kind === 'edit' && (
+              <textarea
+                value={editText}
+                maxLength={10000}
+                onChange={(e) => setEditText(e.target.value)}
+                aria-label={ar ? 'الرسالة' : 'Message'}
+              />
+            )}
+            <button
+              className="profile-primary"
+              disabled={busy || (action.kind === 'edit' && !editText.trim())}
+              onClick={updateMessage}
+            >
+              {action.kind === 'edit'
+                ? ar
+                  ? 'حفظ'
+                  : 'Save'
+                : ar
+                  ? 'حذف'
+                  : 'Delete'}
+            </button>
+            {error && <p role="alert">{error}</p>}
+          </ProfileDialog>
         )}
         {reportId && (
           <ReportDialog

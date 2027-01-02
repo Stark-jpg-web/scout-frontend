@@ -20,6 +20,7 @@ const privateQueries = {
       'admin-account-deletion',
       'social',
       'public-profile',
+      'lists',
     ].includes(queryKey[0]),
 }
 
@@ -95,7 +96,7 @@ export function useAccountActions() {
       queryClient.setQueryData(sessionKey, result.data.user)
       await queryClient.invalidateQueries({
         predicate: ({ queryKey }) =>
-          ['public-profile', 'social'].includes(queryKey[0]),
+          ['public-profile', 'lists', 'social'].includes(queryKey[0]),
       })
       announceSessionChange('login')
     },

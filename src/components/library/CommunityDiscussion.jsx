@@ -220,9 +220,9 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                   {name}
                 </Link>
                 {author?.username && (
-                  <span className="text-muted text-xs ms-2">
+                  <bdi dir="ltr" className="text-muted text-xs">
                     @{author.username}
-                  </span>
+                  </bdi>
                 )}
               </div>
               <BadgePill badge={author?.badge} />

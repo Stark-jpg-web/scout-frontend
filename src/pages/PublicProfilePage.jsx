@@ -1,3 +1,4 @@
+import ActivityTimeline from '../components/account/ActivityTimeline'
 import ProfileCollection from '../components/account/ProfileCollection'
 import { useSession } from '../hooks/useSession'
 import SocialPanel from '../components/account/SocialPanel'
@@ -168,7 +169,11 @@ export default function PublicProfilePage() {
         adminActions={
           canAdmin ? (
             <>
-              <AdminBadgeControl key={`badge-${user._id}`} user={user} ar={ar} />
+              <AdminBadgeControl
+                key={`badge-${user._id}`}
+                user={user}
+                ar={ar}
+              />
               <AdminDeleteAccount key={user._id} user={user} ar={ar} />
             </>
           ) : null
@@ -255,43 +260,10 @@ export default function PublicProfilePage() {
       <ProfileCollection ownerId={user._id} kind="favorites" preview />
       <ProfileCollection ownerId={user._id} kind="watchlist" preview />
       <ProfileCollection ownerId={user._id} kind="rated" subsection />
-      {user.activity?.length > 0 && (
+      {(user.canShowActivity || user.activity?.length > 0) && (
         <section className="profile-section">
           <h2>{ar ? 'النشاط الأخير' : 'Recent activity'}</h2>
-          <div className="profile-activity mt-4">
-            {user.activity.map((item) => (
-              <Link
-                key={`${item.action}:${item.mediaType}:${item.mediaId}`}
-                to={`/${item.mediaType}/${item.mediaId}`}
-              >
-                <span className="profile-activity-copy">
-                  <span>{item.title || `#${item.mediaId}`}</span>
-                  {item.at && (
-                    <small className="text-muted">
-                      {new Date(item.at).toLocaleDateString(language, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </small>
-                  )}
-                </span>
-                <span className="profile-activity-kind text-primary">
-                  {item.action === 'favorited'
-                    ? ar
-                      ? 'أضيف إلى المفضلة'
-                      : 'Added to favorites'
-                    : item.action === 'watchlisted'
-                      ? ar
-                        ? 'أضيف إلى قائمة المشاهدة'
-                        : 'Added to watchlist'
-                      : ar
-                        ? `قيّمت ${item.rating}/10`
-                        : `Rated ${item.rating}/10`}
-                </span>
-              </Link>
-            ))}
-          </div>
+          <ActivityTimeline ar={ar} owner={user} viewer={viewer} />
         </section>
       )}
       {!!user.favoriteGenres?.length && (

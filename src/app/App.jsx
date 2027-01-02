@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import './App.css'
+import '../styles/social-experience.css'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import HomePage from '../pages/HomePage.jsx'
 
+const ListsPage = lazy(() => import('../pages/ListsPage.jsx'))
 const MessagesPage = lazy(() => import('../pages/MessagesPage.jsx'))
 const AdminPage = lazy(() => import('../pages/AdminPage.jsx'))
 const SearchPage = lazy(() => import('../pages/SearchPage.jsx'))
@@ -40,6 +42,8 @@ function App() {
             <Route path="/u/:username" element={<PublicProfilePage />} />
             <Route path="/u/:username/:kind" element={<ProfileCollection />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/lists" element={<ListsPage />} />
+            <Route path="/lists/:id" element={<ListsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/messages/:id" element={<MessagesPage />} />
             <Route path="/admin" element={<AdminPage />} />

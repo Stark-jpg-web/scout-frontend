@@ -140,6 +140,9 @@ export function useLibrary(media) {
         queryKey: ['account', userId, 'stats'],
       })
       void queryClient.invalidateQueries({
+        queryKey: ['account', userId, 'activity'],
+      })
+      void queryClient.invalidateQueries({
         queryKey: ['public-profile'],
         refetchType: 'none',
       })
