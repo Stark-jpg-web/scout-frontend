@@ -62,7 +62,13 @@ export default async function handler(req, res) {
         body = Buffer.isBuffer(req.body)
           ? req.body
           : Buffer.from(
-              typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
+              typeof req.body === 'string'
+                ? req.body
+                : headers
+                      .get('content-type')
+                      ?.startsWith('application/x-www-form-urlencoded')
+                  ? new URLSearchParams(req.body).toString()
+                  : JSON.stringify(req.body)
             )
       else {
         const chunks = []
@@ -105,6 +111,19 @@ export default async function handler(req, res) {
         502,
         'The backend deployment or function was not found. Check SCOUT_BACKEND_URL and the backend deployment routing.'
       )
+    }
+    if (
+      upstream.status === 303 &&
+      /^v1\/users\/providers\/(google|apple)\/callback$/.test(path) &&
+      /^\/(auth\/provider\?status=(failed|cancelled|collision|email|signed-in|onboarding)|profile\?provider=linked)$/.test(
+        location
+      )
+    ) {
+      res.statusCode = 303
+      res.setHeader('Location', location)
+      const cookies = upstream.headers.getSetCookie()
+      if (cookies.length) res.setHeader('Set-Cookie', cookies)
+      return res.end()
     }
     if (upstream.status >= 300 && upstream.status < 400)
       return fail(502, 'Scout API returned an unexpected redirect.')

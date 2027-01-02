@@ -51,6 +51,7 @@ function PageButtons({ page, more, setPage, L }) {
   )
 }
 function Composer({
+  id,
   L,
   ar,
   value,
@@ -76,6 +77,7 @@ function Composer({
       <label className="profile-field">
         {label}
         <MentionInput
+          listId={id}
           ar={ar}
           value={value}
           onChange={setValue}
@@ -131,6 +133,7 @@ function Comment({
   const [open, setOpen] = useState(null)
   const [page, setPage] = useState(1)
   const [draft, setDraft] = useState('')
+  const [replyTo, setReplyTo] = useState(null)
   const [spoiler, setSpoiler] = useState(false)
   const [editing, setEditing] = useState(false)
   const [edit, setEdit] = useState(comment.content || '')
@@ -211,6 +214,7 @@ function Comment({
         </p>
       ) : editing ? (
         <Composer
+          id={id}
           L={L}
           ar={ar}
           value={edit}
@@ -247,6 +251,42 @@ function Comment({
           <MentionText content={comment.content} mentions={comment.mentions} />
         </p>
       )}
+      {!comment.deletedAt && (
+        <div className="community-reactions">
+          {[
+            ['like', '👍', 'Helpful', 'مفيد'],
+            ['love', '❤️', 'Love', 'أحببته'],
+            ['funny', '😂', 'Funny', 'مضحك'],
+            ['surprised', '🤯', 'Surprised', 'مذهل'],
+            ['dislike', '👎', 'Disagree', 'لا أتفق'],
+          ].map(([kind, icon, en, a]) => (
+            <button
+              type="button"
+              className="community-reaction"
+              key={kind}
+              disabled={!user || busy}
+              aria-label={L(en, a)}
+              aria-pressed={comment.viewerReaction === kind}
+              onClick={() =>
+                act(() =>
+                  scoutRequest(
+                    `/lists/${id}/comments/${comment._id}/reactions`,
+                    {
+                      method: 'POST',
+                      body: {
+                        reaction: kind,
+                        active: comment.viewerReaction !== kind,
+                      },
+                    }
+                  )
+                )
+              }
+            >
+              {icon} {comment.reactions?.[kind] || 0}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {!nested && (
           <button
@@ -268,6 +308,8 @@ function Comment({
               } else {
                 setOpen(true)
                 setPage(currentPage)
+                setReplyTo(null)
+                retry.current = null
                 setDraft(
                   comment.user?.username
                     ? '@' + comment.user.username + ' '
@@ -373,11 +415,13 @@ function Comment({
               nested
               target={target}
               location={location}
-              onReply={(item) =>
+              onReply={(item) => {
+                setReplyTo(item._id)
+                retry.current = null
                 setDraft(
                   item.user?.username ? '@' + item.user.username + ' ' : ''
                 )
-              }
+              }}
             />
           ))}
           <PageButtons
@@ -391,6 +435,7 @@ function Comment({
           />
           {user && !comment.deletedAt && (
             <Composer
+              id={id}
               L={L}
               ar={ar}
               value={draft}
@@ -411,14 +456,19 @@ function Comment({
                     body: {
                       content: draft,
                       parent: comment._id,
+                      replyToReplyId: replyTo || undefined,
                       clientId: retry.current,
                       containsSpoilers: spoiler,
                     },
                   })
                   retry.current = null
                   setDraft('')
+                  setReplyTo(null)
                   setSpoiler(false)
-                  if (!replies.data?.hasMore)
+                  if (
+                    client.getQueryData(sessionKey)?._id === user._id &&
+                    !replies.data?.hasMore
+                  )
                     client.setQueryData(
                       [
                         'lists',
@@ -664,6 +714,7 @@ export default function ListCommunity({ id, ownerId, user, L, ar }) {
           )}
           {!own && (
             <Composer
+              id={id}
               L={L}
               ar={ar}
               value={content}

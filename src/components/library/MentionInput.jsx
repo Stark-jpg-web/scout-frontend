@@ -38,6 +38,7 @@ export default function MentionInput({
   onChange,
   ar,
   inputRef,
+  listId,
   ...props
 }) {
   const ownRef = useRef(null),
@@ -53,11 +54,16 @@ export default function MentionInput({
       .match(/(^|[^\p{L}\p{N}_@])@([\p{L}\p{N}_]{0,40})$/iu)?.[2] ?? null
   const debounced = useDebounce(token?.toLowerCase() ?? '', 240)
   const results = useQuery({
-    queryKey: ['account', user?._id, 'mention-search', debounced],
+    queryKey: ['account', user?._id, 'mention-search', listId || '', debounced],
     queryFn: ({ signal }) =>
-      scoutRequest('/discussions/mentions?q=' + encodeURIComponent(debounced), {
-        signal,
-      }).then((r) => r.data.users),
+      scoutRequest(
+        '/discussions/mentions?q=' +
+          encodeURIComponent(debounced) +
+          (listId ? '&list=' + encodeURIComponent(listId) : ''),
+        {
+          signal,
+        }
+      ).then((r) => r.data.users),
     enabled:
       !!user && focused && token !== null && debounced === token.toLowerCase(),
     staleTime: 30000,

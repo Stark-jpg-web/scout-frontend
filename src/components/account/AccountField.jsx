@@ -38,7 +38,7 @@ export default function AccountField({
     return hint || (ar ? 'راجع القيمة المدخلة.' : 'Check the entered value.')
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-account-field>
       <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
       </label>

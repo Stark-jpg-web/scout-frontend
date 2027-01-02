@@ -14,12 +14,14 @@ const FavoritesPage = lazy(() => import('../pages/FavoritesPage.jsx'))
 const WatchlistPage = lazy(() => import('../pages/WatchlistPage.jsx'))
 const CategoryPage = lazy(() => import('../pages/CategoryPage.jsx'))
 const FavoriteGenresPage = lazy(() => import('../pages/FavoriteGenresPage.jsx'))
+const EpisodePage = lazy(() => import('../pages/EpisodePage.jsx'))
 const MediaDetailsPage = lazy(() => import('../pages/MediaDetailsPage.jsx'))
 const PublicProfilePage = lazy(() => import('../pages/PublicProfilePage.jsx'))
 const ProfileCollection = lazy(
   () => import('../components/account/ProfileCollection.jsx')
 )
 const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'))
+const ProviderPage = lazy(() => import('../pages/ProviderPage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const PasswordPage = lazy(() => import('../pages/PasswordPage.jsx'))
 const PrivacyPage = lazy(() => import('../pages/PrivacyPage.jsx'))
@@ -45,6 +47,7 @@ function App() {
             <Route path="/messages/:id" element={<MessagesPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/discover" element={<HomePage />} />
+            <Route path="/auth/provider" element={<ProviderPage />} />
             <Route path="/login" element={<AccountPage key="login" />} />
             <Route path="/signup" element={<AccountPage key="signup" />} />
             <Route
@@ -72,6 +75,10 @@ function App() {
             <Route path="/discover/genre/:id" element={<CategoryPage />} />
             <Route path="/discover/:category" element={<CategoryPage />} />
             <Route path="/discover/:id" element={<CategoryPage />} />
+            <Route
+              path="/tv/:id/season/:season/episode/:episode"
+              element={<EpisodePage />}
+            />
             <Route path="/:mediaType/:id" element={<MediaDetailsPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />

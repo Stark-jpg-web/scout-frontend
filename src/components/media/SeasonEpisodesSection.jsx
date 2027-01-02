@@ -1,4 +1,6 @@
 import { lazy, Suspense, useState, useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useSeasonRatings } from '../../hooks/useEpisodeRatings'
 import { useTranslation } from 'react-i18next'
 import {
   FaCalendarAlt,
@@ -23,7 +25,15 @@ import {
 
 const VideoModal = lazy(() => import('../ui/VideoModal.jsx'))
 
-function EpisodeCard({ episode, seasonPoster, onPlayEpisode }) {
+function EpisodeCard({
+  episode,
+  seasonPoster,
+  onPlayEpisode,
+  showId,
+  season,
+  scoutRating,
+  ratingsLoaded,
+}) {
   const { t, i18n } = useTranslation()
   const [isExpanded, setIsExpanded] = useState(false)
   const isArabic = i18n.language?.startsWith('ar')
@@ -108,11 +118,33 @@ function EpisodeCard({ episode, seasonPoster, onPlayEpisode }) {
             {episode.vote_average > 0 && (
               <div className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-muted/80 border border-border text-xs font-bold font-mono text-rating-good">
                 <FaStar className="text-[10px] text-amber-400" />
-                <span>{episode.vote_average.toFixed(1)}</span>
+                <span>TMDB {episode.vote_average.toFixed(1)}</span>
               </div>
             )}
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-primary">
+              {ratingsLoaded
+                ? scoutRating?.count
+                  ? `Scout ★ ${scoutRating.average.toFixed(1)}/10 (${scoutRating.count})`
+                  : isArabic
+                    ? 'لا تقييمات على Scout بعد'
+                    : 'No Scout ratings yet'
+                : 'Scout …'}
+            </span>
+            {scoutRating?.mine && (
+              <span>
+                {isArabic ? 'تقييمك' : 'Your rating'}: {scoutRating.mine}/10
+              </span>
+            )}
+            <Link
+              className="profile-button"
+              to={`/tv/${showId}/season/${season}/episode/${episode.episode_number}`}
+            >
+              {isArabic ? 'قيّم وناقش الحلقة' : 'Rate & discuss'}
+            </Link>
+          </div>
           {/* Sub-line: Air date */}
           {airDateStr && (
             <div className="flex items-center gap-1.5 text-xs text-muted font-mono">
@@ -197,6 +229,7 @@ function SeasonEpisodesSection({ media }) {
   const { t } = useTranslation()
   const language = useCurrentLanguage()
   const [isOpen, setIsOpen] = useState(true)
+  const [params] = useSearchParams()
 
   // Episode Video Modal State
   const [activeVideoModal, setActiveVideoModal] = useState({
@@ -214,6 +247,12 @@ function SeasonEpisodesSection({ media }) {
 
   // Default to Season 1, or first available season
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(() => {
+    const requested = params.get('season')
+    if (
+      requested !== null &&
+      seasons.some((s) => s.season_number === Number(requested))
+    )
+      return Number(requested)
     const season1 = seasons.find((s) => s.season_number === 1)
     return season1 ? season1.season_number : (seasons[0]?.season_number ?? 1)
   })
@@ -233,6 +272,7 @@ function SeasonEpisodesSection({ media }) {
     isError,
   } = useTvSeason(media?.id, selectedSeasonNumber)
 
+  const scoutRatings = useSeasonRatings(media?.id, selectedSeasonNumber)
   if (!media || seasons.length === 0) {
     return null
   }
@@ -292,7 +332,7 @@ function SeasonEpisodesSection({ media }) {
   }
 
   return (
-    <div className="space-y-6 pt-6 border-t border-border/40">
+    <div id="episodes" className="space-y-6 pt-6 border-t border-border/40">
       {/* Expandable/Foldable Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <button
@@ -433,6 +473,12 @@ function SeasonEpisodesSection({ media }) {
                   <EpisodeCard
                     key={episode.id || episode.episode_number}
                     episode={episode}
+                    showId={media.id}
+                    season={selectedSeasonNumber}
+                    scoutRating={scoutRatings.data?.find(
+                      (item) => item.episodeId === episode.id
+                    )}
+                    ratingsLoaded={scoutRatings.isSuccess}
                     seasonPoster={currentSeason?.poster_path}
                     onPlayEpisode={handlePlayEpisode}
                   />
@@ -445,7 +491,9 @@ function SeasonEpisodesSection({ media }) {
 
       {/* Episode Video Modal */}
       {activeVideoModal.isOpen && (
-        <Suspense fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}>
+        <Suspense
+          fallback={<p role="status">{t('general.loading', 'Loading…')}</p>}
+        >
           <VideoModal
             isOpen
             onClose={() =>

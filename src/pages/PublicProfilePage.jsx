@@ -1,3 +1,4 @@
+import { episodePath } from '../hooks/useEpisodeRatings'
 import ActivityTimeline from '../components/account/ActivityTimeline'
 import FollowStats from '../components/account/FollowStats'
 import ProfileCollection from '../components/account/ProfileCollection'
@@ -299,7 +300,13 @@ export default function PublicProfilePage() {
         <div className="profile-stack mt-4">
           {user.reviews?.map((review) => (
             <article key={review._id} className="badge-card">
-              <Link to={`/${review.mediaType}/${review.mediaId}`}>
+              <Link
+                to={
+                  review.mediaType === 'episode'
+                    ? episodePath(review)
+                    : `/${review.mediaType}/${review.mediaId}`
+                }
+              >
                 {review.mediaTitle || (ar ? 'عرض العمل' : 'View title')} ↗
               </Link>
               <div className="text-sm text-muted">

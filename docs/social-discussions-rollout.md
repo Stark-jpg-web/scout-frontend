@@ -1,13 +1,15 @@
-# Social discussions and sign-in overhaul — checkpoint 1
+# Social discussions, provider sign-in and episode ratings
 
-This draft is not the full feature release. Deploy the matching backend first only after integration review. The frontend relies on the new list review, thread and locator routes and canonical score responses. Old comments remain visible as roots; no content migration is required.
+Deploy together with the corresponding backend PR. The frontend relies on the new list review/thread/reaction/locator routes, score response contract, episode endpoints and OAuth callback proxy.
 
-Implemented:
-- Compact list rating and review composer, list-specific comment/reply threads, spoilers, deep links and shared rating cache updates.
-- Bare @ suggestions and localized contextual mention labels.
-- Shared account-input validation and signup wizard server-field mapping.
-- Following shelf uses authenticated requests; public catalogue stays guest accessible.
+- Compact list rating/review composer, paginated reply threads, targeted responses, spoilers, reactions, share links and viewer-scoped ratings.
+- Episode cards show independently batched Scout scores. Direct episode pages use the same 1–10 picker and threaded discussion as whole shows, including reactions, reports and mentions. Back links preserve season selection; show-level discussion remains available. Episode scores appear in activity and never write the whole-title collection cache.
+- Google and Apple sign-in controls appear only when enabled by the backend. New provider users complete the localized profile form; existing members explicitly link in Preferences. The frontend proxy permits only exact callback redirect paths. No provider secrets in frontend settings.
+- Bare @ suggestions, Arabic/English handle and display-name search, list-aware eligibility, contextual notifications and a two-line notification identity.
+- Account fields show localized validation; shared native-constraint handling provides inline feedback for legacy forms. Structured backend fields are mapped in signup/provider onboarding. Other forms still rely on their existing server-error handling where they do not return field mappings.
 
-Verification still required before release: real two-account browser scenarios, MongoDB transactions, old-data migration/index checks, mobile keyboard, Arabic and English in both themes. The authentication discrepancy is a code-level finding, not a confirmed reproduction of the live account's missing list.
+## Validation and release
 
-Remaining scope: Google and Apple login/onboarding/linking; episode target and independent discussion/rating; comprehensive form audit; list reactions, targeted nested reply semantics, full mention notification context and privacy regression coverage. Continue this branch, not another PR.
+Automated component and API tests use synthetic fixtures. The four Arabic/English × light/dark configurations are exercised by a JSDOM component matrix, not pixel-level browser screenshots. A real Chromium smoke test was attempted but the executable is missing in the execution host. Responsive, keyboard/mobile and real-provider visual acceptance remains required before merge.
+
+Verify the same draft PRs with real staging users and provider configuration. No production data changed. Continue using this branch if further changes are needed.

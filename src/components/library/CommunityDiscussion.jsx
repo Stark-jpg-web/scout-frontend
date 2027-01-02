@@ -13,6 +13,11 @@ import {
 } from '@tanstack/react-query'
 import { useSession, sessionKey } from '../../hooks/useSession'
 import { notifyMedia } from '../../utils/notifyMedia'
+import {
+  useEpisodeRating,
+  episodeApiPath,
+  discussionPath,
+} from '../../hooks/useEpisodeRatings'
 import useLibrary from '../../hooks/useLibrary'
 import useStore from '../../store/useStore'
 import { getMediaType, mediaKey } from '../../utils/mediaIdentity'
@@ -318,7 +323,7 @@ function CommentBody({
           </header>
           {!reply && title && (
             <Link
-              to={`/${getMediaType(media)}/${media.id}`}
+              to={discussionPath(media, getMediaType(media))}
               className="community-media-title"
             >
               🎬 {title}
@@ -826,16 +831,26 @@ function CommentBody({
   )
 }
 
-export default function CommunityDiscussion({
-  media,
-  className = '',
-  showLabel = true,
-}) {
+export default function CommunityDiscussion(props) {
+  return getMediaType(props.media) === 'episode' ? (
+    <EpisodeDiscussion {...props} />
+  ) : (
+    <TitleDiscussion {...props} />
+  )
+}
+function EpisodeDiscussion(props) {
+  const ratingState = useEpisodeRating(props.media)
+  return <Discussion {...props} ratingState={ratingState} />
+}
+function TitleDiscussion(props) {
+  const ratingState = useLibrary(props.media)
+  return <Discussion {...props} ratingState={ratingState} />
+}
+function Discussion({ media, className = '', showLabel = true, ratingState }) {
   const { i18n } = useTranslation()
   const ar = i18n.language.startsWith('ar')
   const { data: user } = useSession()
-  const { rating, setRating, removeRating, busy, ratingPending } =
-    useLibrary(media)
+  const { rating, setRating, removeRating, busy, ratingPending } = ratingState
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [spoiler, setSpoiler] = useState(false)
@@ -846,7 +861,10 @@ export default function CommunityDiscussion({
   const draft = useStore((s) => s.comments[mediaKey(media)])
   const type = getMediaType(media)
   const key = ['discussions', type, media.id]
-  const root = `/discussions/media/${type}/${media.id}`
+  const root =
+    type === 'episode'
+      ? episodeApiPath(media)
+      : `/discussions/media/${type}/${media.id}`
   const threads = useInfiniteQuery({
     queryKey: [...key, 'threads', user?._id || 'guest'],
     queryFn: ({ pageParam, signal }) =>
@@ -863,6 +881,18 @@ export default function CommunityDiscussion({
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
+      ...(type === 'episode'
+        ? [
+            queryClient.invalidateQueries({
+              queryKey: [
+                'discussions',
+                'episode-season',
+                Number(media.showId),
+                Number(media.seasonNumber),
+              ],
+            }),
+          ]
+        : []),
       queryClient.invalidateQueries({
         queryKey: ['account', user?._id, 'stats'],
       }),
@@ -905,13 +935,14 @@ export default function CommunityDiscussion({
       wanted &&
       located.data &&
       String(located.data.mediaId) === String(media.id) &&
+      located.data.mediaType === type &&
       (threads.data?.pages.length || 0) < located.data.page &&
       threads.hasNextPage &&
       !threads.isFetching &&
       !threads.data?.pages.some((p) => p.comments.some((c) => c._id === wanted))
     )
       threads.fetchNextPage()
-  }, [wanted, located.data, threads, media.id])
+  }, [wanted, located.data, threads, media.id, type])
   const title = media.title || media.name || ''
   const changeRating = async (score) => {
     setError('')

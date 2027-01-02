@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import FoundingPromo from '../components/account/FoundingPromo'
 import AuthCard from '../components/account/AuthCard'
+import ProviderButtons from '../components/account/ProviderButtons'
 import AccountField from '../components/account/AccountField'
 import { accountRequest } from '../services/accountApi'
 import { useAccountActions, useSession } from '../hooks/useSession'
@@ -194,6 +195,7 @@ export default function AccountPage() {
 
   return (
     <AuthCard title={title} description={description}>
+      {(stage === 'email' || stage === 'direct') && <ProviderButtons />}
       {location.pathname === '/signup' && <FoundingPromo />}
       <div>
         {stage === 'signup' && (
