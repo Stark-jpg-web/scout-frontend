@@ -310,6 +310,171 @@ describe('NotificationBell', () => {
     expect(screen.queryByText('@privatearrival')).not.toBeInTheDocument()
   })
 
+  it('renders follow requests as icon action buttons that approve or reject', async () => {
+    const items = [
+      {
+        _id: 'follow-req-approve',
+        type: 'follow_request',
+        url: '/profile?tab=privacy',
+        createdAt: new Date().toISOString(),
+        actor: {
+          _id: 'user-2',
+          firstName: 'Lina',
+          username: 'lina_private',
+          avatar: { url: '' },
+        },
+      },
+      {
+        _id: 'follow-req-reject',
+        type: 'follow_request',
+        url: '/profile?tab=privacy',
+        createdAt: new Date().toISOString(),
+        actor: {
+          _id: 'user-3',
+          firstName: 'Nora',
+          username: 'nora_private',
+          avatar: { url: '' },
+        },
+      },
+    ]
+    scoutRequest.mockImplementation(async (url, options = {}) => {
+      if (url.startsWith('/messaging/inbox')) return { data: { items: [] } }
+      if (options.method === 'PATCH') return { status: 'success' }
+      if (options.method === 'POST') return { status: 'success' }
+      return {
+        data: { items: structuredClone(items), unread: 2, hasMore: false },
+      }
+    })
+    renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 2 unread/ })
+    )
+    expect(await screen.findByText('@lina_private')).toBeInTheDocument()
+    expect(screen.getByText('@nora_private')).toBeInTheDocument()
+    const approveButtons = screen.getAllByRole('button', { name: 'Approve' })
+    const rejectButtons = screen.getAllByRole('button', { name: 'Reject' })
+    expect(approveButtons).toHaveLength(2)
+    expect(rejectButtons).toHaveLength(2)
+    expect(approveButtons[0].querySelector('svg')).toBeTruthy()
+    expect(rejectButtons[0].querySelector('svg')).toBeTruthy()
+    expect(
+      screen.getAllByRole('group', { name: 'Follow request actions' })
+    ).toHaveLength(2)
+
+    fireEvent.click(approveButtons[0])
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith('/social/user-2/approve', {
+        method: 'POST',
+      })
+    )
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith('/community/notifications', {
+        method: 'PATCH',
+        body: { ids: ['follow-req-approve'], state: 'read' },
+      })
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Reject' })[1]
+    )
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith('/social/user-3/reject', {
+        method: 'POST',
+      })
+    )
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith('/community/notifications', {
+        method: 'PATCH',
+        body: { ids: ['follow-req-reject'], state: 'read' },
+      })
+    )
+  })
+
+  it('renders message requests with accept and decline buttons that fit the list', async () => {
+    const decided = new Map()
+    const requests = [
+      {
+        _id: 'thread-req-1',
+        status: 'pending',
+        peer: {
+          _id: 'user-3',
+          firstName: 'Omar',
+          username: 'omar_pending',
+          avatar: { url: '' },
+        },
+        preview: 'Hello there',
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        _id: 'thread-req-2',
+        status: 'pending',
+        peer: {
+          _id: 'user-4',
+          username: 'sara_pending',
+          avatar: { url: '' },
+        },
+        preview: 'Can we talk?',
+        updatedAt: new Date().toISOString(),
+      },
+    ]
+    scoutRequest.mockImplementation(async (url, options = {}) => {
+      if (url === '/messaging/inbox?requests=true&page=1') {
+        return {
+          data: {
+            items: requests.filter((request) => !decided.has(request._id)),
+          },
+        }
+      }
+      if (url.startsWith('/messaging/') && options.method === 'POST') {
+        const [, id] = url.match(/^\/messaging\/([^/]+)\/decision$/) || []
+        if (id) decided.set(id, options.body?.decision)
+        return { data: {} }
+      }
+      return {
+        data: { items: [], unread: 0, hasMore: false },
+      }
+    })
+    renderBell()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Notifications, 0 unread/ })
+    )
+    expect(await screen.findByText('Message requests')).toBeInTheDocument()
+    expect(screen.getByText('@omar_pending')).toBeInTheDocument()
+    expect(screen.getByText('Hello there')).toBeInTheDocument()
+    expect(screen.getByText('@sara_pending')).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('group', { name: 'Message request actions' })
+    ).toHaveLength(2)
+    const acceptButtons = screen.getAllByRole('button', { name: 'Accept' })
+    const declineButtons = screen.getAllByRole('button', { name: 'Decline' })
+    expect(acceptButtons[0].querySelector('svg')).toBeTruthy()
+    expect(declineButtons[0].querySelector('svg')).toBeTruthy()
+
+    fireEvent.click(acceptButtons[0])
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith(
+        '/messaging/thread-req-1/decision',
+        { method: 'POST', body: { decision: 'accept' } }
+      )
+    )
+    await waitFor(() =>
+      expect(screen.queryByText('@omar_pending')).not.toBeInTheDocument()
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Decline' })[0]
+    )
+    await waitFor(() =>
+      expect(scoutRequest).toHaveBeenCalledWith(
+        '/messaging/thread-req-2/decision',
+        { method: 'POST', body: { decision: 'decline' } }
+      )
+    )
+    await waitFor(() =>
+      expect(screen.queryByText('@sara_pending')).not.toBeInTheDocument()
+    )
+  })
+
   it('shows a badge award with the giver username and the badge icon', async () => {
     mockInbox([
       {
