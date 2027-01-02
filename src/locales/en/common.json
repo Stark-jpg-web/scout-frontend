@@ -109,7 +109,13 @@
     "clear": "Clear search",
     "startSearching": "Search millions of movies and TV shows across TMDB.",
     "scoutUsers": "Scout users",
-    "usersPlaceholder": "Search by name or @username…"
+    "usersPlaceholder": "Search by name or @username…",
+    "usersFound": "Found {{count}} Scout users",
+    "usersStart": "Search Scout members by name or @username.",
+    "searchingUsers": "Searching Scout users…",
+    "usersNoResultsHint": "Try searching for a different name or @username.",
+    "usersIdle": "Type a name or @username to find Scout members.",
+    "usersUnavailable": "Couldn't search Scout users. Please try again."
   },
   "details": {
     "playTrailer": "Watch Trailer",

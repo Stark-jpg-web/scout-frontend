@@ -416,18 +416,32 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
 function SlideFavoriteButton({ media }) {
   const { t } = useTranslation()
   const { isFavorite, toggleFavorite } = useLibrary(media)
+  const [pop, setPop] = useState(false)
+
+  useEffect(() => {
+    if (!pop) return undefined
+    const timer = setTimeout(() => setPop(false), 320)
+    return () => clearTimeout(timer)
+  }, [pop])
 
   return (
     <button
       type="button"
-      onClick={toggleFavorite}
+      onClick={() => {
+        setPop(true)
+        toggleFavorite()
+      }}
       className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl border transition-all duration-200 shadow-sm text-xs sm:text-sm cursor-pointer touch-manipulation ${
+        pop ? 'scale-105' : ''
+      } ${
         isFavorite
           ? 'bg-surface-elevated border-accent/60 text-accent font-semibold'
           : 'bg-surface/80 backdrop-blur-sm hover:bg-surface border-border text-foreground'
       }`}
     >
-      <FaHeart className={isFavorite ? 'text-accent' : 'text-accent/80'} />
+      <FaHeart
+        className={`${isFavorite ? 'text-accent' : 'text-accent/80'} transition-transform duration-200 ${pop ? 'scale-125' : ''}`}
+      />
       <span>
         {isFavorite
           ? t('favorites.title', 'Favorited')

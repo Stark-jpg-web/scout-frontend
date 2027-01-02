@@ -2,6 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { scoutRequest } from '../../services/scoutApi'
+
+const KIND_LABELS = {
+  reviews: ['Review report', 'بلاغ عن مراجعة'],
+  replies: ['Reply report', 'بلاغ عن رد'],
+  users: ['Account report', 'بلاغ عن حساب'],
+}
+
 export default function ReportQueue({ ar }) {
   const client = useQueryClient(),
     [page, setPage] = useState(1),
@@ -12,7 +19,7 @@ export default function ReportQueue({ ar }) {
     queryFn: () =>
       scoutRequest('/community/reports?page=' + page).then((r) => r.data),
   })
-  async function resolve(id, decision) {
+  async function resolve(id, decision, isUserReport) {
     setBusy(true)
     setMessage('')
     try {
@@ -30,9 +37,13 @@ export default function ReportQueue({ ar }) {
             ? ar
               ? 'تم إغلاق البلاغ'
               : 'Report dismissed'
-            : ar
-              ? 'تم الاحتفاظ بالمحتوى'
-              : 'Content kept'
+            : isUserReport
+              ? ar
+                ? 'تم الاحتفاظ بالحساب'
+                : 'Account kept'
+              : ar
+                ? 'تم الاحتفاظ بالمحتوى'
+                : 'Content kept'
       )
       await client.invalidateQueries({ queryKey: ['account', 'reports'] })
     } catch (e) {
@@ -54,17 +65,20 @@ export default function ReportQueue({ ar }) {
       {query.data?.reports.map((r) => {
         const isUserReport = r.kind === 'users'
         const handle = r.author?.username || r.author?.firstName || '—'
+        const kindLabel = KIND_LABELS[r.kind] || [
+          'Comment report',
+          'بلاغ عن تعليق',
+        ]
+        const profilePath = r.author?.username
+          ? `/u/${encodeURIComponent(r.author.username)}`
+          : r.author?._id
+            ? `/u/${encodeURIComponent(r.author._id)}`
+            : null
         return (
           <article className="badge-card" key={r._id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong>
-                {isUserReport
-                  ? ar
-                    ? 'بلاغ عن حساب'
-                    : 'Account report'
-                  : ar
-                    ? 'بلاغ عن تعليق'
-                    : 'Comment report'}
+                {ar ? kindLabel[1] : kindLabel[0]}
                 {' · '}
                 {r.author?.username ? (
                   <Link
@@ -83,7 +97,7 @@ export default function ReportQueue({ ar }) {
                 </span>
               )}
             </div>
-            {!isUserReport && (
+            {!isUserReport ? (
               <>
                 <p>
                   {ar
@@ -95,32 +109,50 @@ export default function ReportQueue({ ar }) {
                   {r.content || (ar ? 'التعليق غير متاح' : 'Comment unavailable')}
                 </blockquote>
               </>
+            ) : (
+              r.unavailable && (
+                <p className="text-sm text-muted">
+                  {ar ? 'هذا الحساب لم يعد متاحاً.' : 'This account is no longer available.'}
+                </p>
+              )
             )}
-            <p className="whitespace-pre-wrap text-sm" dir="auto">
-              {r.details || r.reason}
-            </p>
+            {(r.details || (!r.category && r.reason)) && (
+              <p className="whitespace-pre-wrap text-sm" dir="auto">
+                {r.details || r.reason}
+              </p>
+            )}
             <div className="flex flex-wrap gap-3">
               <button
                 className="profile-button"
-                disabled={busy}
-                onClick={() => resolve(r._id, isUserReport ? 'dismiss' : 'keep')}
+                disabled={busy || r.unavailable}
+                onClick={() => resolve(r._id, 'keep', isUserReport)}
               >
-                {isUserReport
-                  ? ar
-                    ? 'إغلاق البلاغ'
-                    : 'Dismiss'
-                  : ar
-                    ? 'احتفاظ'
-                    : 'Keep'}
+                {ar ? 'احتفاظ' : 'Keep'}
+              </button>
+              <button
+                className="profile-button"
+                disabled={busy}
+                onClick={() => resolve(r._id, 'dismiss', isUserReport)}
+              >
+                {ar ? 'إغلاق البلاغ' : 'Dismiss'}
               </button>
               {!isUserReport && (
                 <button
                   className="community-remove"
                   disabled={busy || r.unavailable}
-                  onClick={() => resolve(r._id, 'delete')}
+                  onClick={() => resolve(r._id, 'delete', isUserReport)}
                 >
                   {ar ? 'حذف' : 'Delete'}
                 </button>
+              )}
+              {isUserReport && profilePath && (
+                <Link
+                  to={profilePath}
+                  className="profile-button"
+                  aria-disabled={r.unavailable || undefined}
+                >
+                  {ar ? 'مراجعة الملف' : 'Review profile'}
+                </Link>
               )}
             </div>
           </article>

@@ -641,13 +641,6 @@ select:focus {
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .notification-toast,
-  .notification-toast.is-closing {
-    animation-duration: 0.01ms;
-  }
-}
-
 .media-notification-toast {
   inset-inline-end: 1rem;
   max-width: min(28rem, calc(100vw - 2rem));

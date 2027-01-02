@@ -1,4 +1,5 @@
 import { getMediaType } from '../../utils/mediaIdentity.js'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FaHeart, FaInfoCircle } from 'react-icons/fa'
@@ -12,6 +13,13 @@ import useLibrary from '../../hooks/useLibrary.js'
 function HeroBanner({ media, isLoading = false }) {
   const { t } = useTranslation()
   const { isFavorite, toggleFavorite } = useLibrary(media)
+  const [pop, setPop] = useState(false)
+
+  useEffect(() => {
+    if (!pop) return undefined
+    const timer = setTimeout(() => setPop(false), 320)
+    return () => clearTimeout(timer)
+  }, [pop])
 
   if (isLoading) {
     return (
@@ -98,14 +106,21 @@ function HeroBanner({ media, isLoading = false }) {
 
           <button
             type="button"
-            onClick={toggleFavorite}
+            onClick={() => {
+              setPop(true)
+              toggleFavorite()
+            }}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all duration-200 shadow-sm text-sm cursor-pointer ${
+              pop ? 'scale-105' : ''
+            } ${
               isFavorite
                 ? 'bg-surface-elevated border-accent/60 text-accent font-semibold'
                 : 'bg-surface/80 hover:bg-surface border-border text-foreground'
             }`}
           >
-            <FaHeart className={isFavorite ? 'text-accent' : 'text-accent/80'} />
+            <FaHeart
+              className={`${isFavorite ? 'text-accent' : 'text-accent/80'} transition-transform duration-200 ${pop ? 'scale-125' : ''}`}
+            />
             <span>
               {isFavorite
                 ? t('favorites.title', 'Favorited')

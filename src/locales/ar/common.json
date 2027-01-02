@@ -109,7 +109,13 @@
     "clear": "مسح البحث",
     "startSearching": "ابحث في ملايين الأفلام والمسلسلات عبر TMDB.",
     "scoutUsers": "مستخدمو Scout",
-    "usersPlaceholder": "ابحث بالاسم أو @username…"
+    "usersPlaceholder": "ابحث بالاسم أو @username…",
+    "usersFound": "تم العثور على {{count}} مستخدم",
+    "usersStart": "ابحث عن أعضاء Scout بالاسم أو اسم المستخدم.",
+    "searchingUsers": "جارٍ البحث عن المستخدمين…",
+    "usersNoResultsHint": "جرب البحث باسم مستخدم مختلف.",
+    "usersIdle": "اكتب اسماً أو اسم مستخدم للعثور على أعضاء Scout.",
+    "usersUnavailable": "تعذر البحث عن مستخدمي Scout. حاول مجدداً."
   },
   "details": {
     "playTrailer": "مشاهدة الإعلان",

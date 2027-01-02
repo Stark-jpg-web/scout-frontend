@@ -33,14 +33,6 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(to bottom, transparent 60%, var(--background));
-  pointer-events: none;
-  z-index: -1;
-}
-.profile-banner::after {
-  content: '';
-  position: absolute;
-  inset: 0;
   pointer-events: none;
   background: linear-gradient(
     0deg,
@@ -152,7 +144,6 @@
   display: grid;
   grid-template-columns: minmax(0, auto) auto;
   align-items: center;
-  min-width: 0;
 }
 .profile-name > p {
   grid-column: 1 / -1;

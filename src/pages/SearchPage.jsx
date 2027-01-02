@@ -127,16 +127,14 @@ function SearchPage() {
             <p className="text-sm text-muted">
               {hasSearched
                 ? searchingUsers
-                  ? ar
-                    ? `تم العثور على ${totalResults.toLocaleString()} مستخدم`
-                    : `Found ${totalResults.toLocaleString()} Scout users`
+                  ? t('search.usersFound', {
+                      count: totalResults.toLocaleString(),
+                    })
                   : t('search.resultsFound', {
                       count: totalResults.toLocaleString(),
                     })
                 : searchingUsers
-                  ? ar
-                    ? 'ابحث عن أعضاء Scout بالاسم أو اسم المستخدم.'
-                    : 'Search Scout members by name or @username.'
+                  ? t('search.usersStart')
                   : t('search.startSearching')}
             </p>
           </div>
@@ -204,7 +202,11 @@ function SearchPage() {
         <div aria-busy={isFetching || undefined}>
           {isError ? (
             <div role="alert" className="profile-stack">
-              <p>{t('general.feedUnavailable')}</p>
+              <p>
+                {searchingUsers
+                  ? t('search.usersUnavailable')
+                  : t('general.feedUnavailable')}
+              </p>
               <button
                 type="button"
                 className="profile-button"
@@ -216,14 +218,12 @@ function SearchPage() {
           ) : searchingUsers ? (
             isLoading ? (
               <p role="status" className="text-sm text-muted">
-                {ar ? 'جارٍ البحث عن المستخدمين…' : 'Searching Scout users…'}
+                {t('search.searchingUsers')}
               </p>
             ) : userResults.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {userResults.map((u) => {
-                  const displayName =
-                    [u.firstName, u.lastName].filter(Boolean).join(' ') ||
-                    u.username
+                  const displayName = u.firstName || u.username
                   const avatar = avatarUrl(u.avatar?.url)
                   return (
                     <Link
@@ -265,9 +265,7 @@ function SearchPage() {
                   {t('search.noResults', { query: debouncedQuery })}
                 </h3>
                 <p className="text-sm text-muted max-w-md mx-auto">
-                  {ar
-                    ? 'جرب البحث باسم مستخدم مختلف.'
-                    : 'Try searching for a different name or @username.'}
+                  {t('search.usersNoResultsHint')}
                 </p>
               </div>
             )
@@ -312,9 +310,7 @@ function SearchPage() {
         </div>
       ) : searchingUsers ? (
         <div className="py-12 text-center rounded-2xl bg-surface/30 border border-border/40 text-sm text-muted">
-          {ar
-            ? 'اكتب اسماً أو اسم مستخدم للعثور على أعضاء Scout.'
-            : 'Type a name or @username to find Scout members.'}
+          {t('search.usersIdle')}
         </div>
       ) : (
         /* Empty Search Prompt & Curated Genre Quick Tags */

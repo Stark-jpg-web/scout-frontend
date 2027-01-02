@@ -31,7 +31,8 @@ export default function AdminBadgeControl({ user, ar }) {
 
   const eligibleViewer = ['admin', 'owner'].includes(session?.role)
   if (!eligibleViewer || !user?._id) return null
-  if (user.role === 'owner' && session.role !== 'owner') return null
+  if (session._id === user._id) return null
+  if (user.role && user.role !== 'user' && session.role !== 'owner') return null
 
   const label = ar ? 'إدارة الشارات' : 'Manage badges'
 

@@ -441,31 +441,6 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                 >
                   {comment.content.slice(0, 160)}
                 </blockquote>
-                {shareMenu && (
-                  <ProfileDialog
-                    title={ar ? 'مشاركة التعليق' : 'Share comment'}
-                    onClose={() => setShareMenu(false)}
-                  >
-                    <ShareButton
-                      media={media}
-                      commentId={reply ? comment.review : comment._id}
-                      replyId={reply ? comment._id : undefined}
-                    />
-                  </ProfileDialog>
-                )}
-                {reporting && (
-                  <ReportDialog
-                    kind={kind}
-                    targetId={comment._id}
-                    targetLabel={
-                      comment.user?.username
-                        ? `@${comment.user.username}`
-                        : comment.content?.slice(0, 40)
-                    }
-                    ar={ar}
-                    onClose={() => setReporting(false)}
-                  />
-                )}
                 {!reply && (
                   <p>
                     {ar
@@ -500,6 +475,31 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                 </div>
               </form>
             </ProfileDialog>
+          )}
+          {shareMenu && (
+            <ProfileDialog
+              title={ar ? 'مشاركة التعليق' : 'Share comment'}
+              onClose={() => setShareMenu(false)}
+            >
+              <ShareButton
+                media={media}
+                commentId={reply ? comment.review : comment._id}
+                replyId={reply ? comment._id : undefined}
+              />
+            </ProfileDialog>
+          )}
+          {reporting && (
+            <ReportDialog
+              kind={kind}
+              targetId={comment._id}
+              targetLabel={
+                comment.user?.username
+                  ? `@${comment.user.username}`
+                  : comment.content?.slice(0, 40)
+              }
+              ar={ar}
+              onClose={() => setReporting(false)}
+            />
           )}
           {confirmRemove && (
             <div className="community-confirm">
