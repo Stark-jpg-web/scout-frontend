@@ -103,7 +103,21 @@ function actorMeta(actor, ar) {
   return { name, initial, avatar }
 }
 
-function notificationAction(type, hasActor, ar) {
+function notificationAction(type, hasActor, ar, url = '') {
+  if (type === 'mention') {
+    const context = url.startsWith('/lists/')
+      ? ar
+        ? 'نقاش قائمة'
+        : 'a list discussion'
+      : url.startsWith('/tv/')
+        ? ar
+          ? 'نقاش مسلسل'
+          : 'a show discussion'
+        : ar
+          ? 'نقاش فيلم'
+          : 'a movie discussion'
+    return ar ? `أشار إليك في ${context}` : `mentioned you in ${context}`
+  }
   if (hasActor) {
     return (
       {
@@ -192,7 +206,12 @@ function NotificationText({ notification, ar }) {
     typeof notification.actor === 'object' &&
     (notification.actor.username || notification.actor.firstName)
   const meta = actorMeta(notification.actor, ar)
-  const action = notificationAction(notification.type, showActor, ar)
+  const action = notificationAction(
+    notification.type,
+    showActor,
+    ar,
+    notification.url
+  )
   const badge =
     notification.type === 'badge' && notification.badge
       ? notification.badge

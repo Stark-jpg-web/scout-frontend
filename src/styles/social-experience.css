@@ -214,9 +214,50 @@
 
 /* Keep four signed-in controls usable on the narrowest phones in either direction. */
 @media (max-width: 380px) {
-  .scout-navbar-row { padding-inline: 8px; gap: 4px; }
-  .scout-navbar-row > div { gap: 4px; min-width: 0; }
+  .scout-navbar-row {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .scout-navbar-row > div {
+    gap: 4px;
+    min-width: 0;
+  }
   .scout-navbar-row .notification-bell,
-  .scout-navbar-row .profile-mobile-toggle { min-width: 44px; padding-inline: 8px; }
-  .scout-navbar-wordmark { display: none; }
+  .scout-navbar-row .profile-mobile-toggle {
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+  .scout-navbar-wordmark {
+    display: none;
+  }
+}
+
+.list-thread-card {
+  min-width: 0;
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  scroll-margin-block-start: 6rem;
+}
+.list-replies {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.6rem;
+}
+.list-comment-highlight {
+  outline: 2px solid var(--primary);
+  transition: outline-color 1.5s ease;
+}
+.list-community [aria-invalid='true'] {
+  border-color: #d14343;
+  outline: 1px solid #d14343;
+}
+#list-discussion {
+  scroll-margin-block-start: 6rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .list-comment-highlight {
+    transition: none;
+  }
 }

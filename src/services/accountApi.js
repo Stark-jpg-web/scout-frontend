@@ -27,6 +27,7 @@ export async function accountRequest(
       data?.message || 'The account service could not complete this request.'
     )
     error.status = response.status
+    error.fieldErrors = Array.isArray(data?.fieldErrors) ? data.fieldErrors : []
     throw error
   }
   if (response.status !== 204 && data === null) {
