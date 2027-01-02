@@ -13,13 +13,23 @@
   --profile-accent: #83a9da;
 }
 .profile-banner {
-  height: 270px;
+  height: clamp(220px, 32vw, 440px);
   border-radius: 20px 20px 0 0;
   position: relative;
   background:
     radial-gradient(ellipse at 75% 15%, #b9852438, transparent 70%),
     linear-gradient(140deg, var(--surface-elevated), var(--background));
   background-size: cover;
+  isolation: isolate;
+}
+.profile-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, transparent 60%, var(--background));
+  pointer-events: none;
+  z-index: -1;
 }
 .profile-eyebrow {
   position: absolute;
@@ -32,7 +42,7 @@
 .profile-banner-button {
   position: absolute;
   inset-inline-end: 16px;
-  bottom: 45px;
+  bottom: 24px;
   background: #171312c9;
   color: #fff;
   padding: 10px 14px;
@@ -41,22 +51,27 @@
 }
 .profile-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-top: -40px;
+  margin-top: 24px;
+  flex-wrap: wrap;
   padding-inline: 24px;
   position: relative;
 }
 .profile-identity {
-  display: flex;
-  align-items: end;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 28px 24px;
+  min-width: 0;
+  flex: 1 1 360px;
 }
 .profile-avatar-wrap {
-  flex-shrink: 0;
+  display: contents;
 }
 .profile-avatar {
+  grid-column: 1;
   width: 132px;
   height: 132px;
   background: var(--surface-elevated);
@@ -74,9 +89,9 @@
   object-fit: cover;
 }
 .profile-thought {
-  position: absolute;
-  bottom: calc(100% + 14px);
-  inset-inline-start: 24px;
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: start;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 28px;
@@ -108,7 +123,8 @@
   inset-inline-start: 48px;
 }
 .profile-name {
-  padding-bottom: 12px;
+  grid-column: 2;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, auto) auto;
   align-items: center;
@@ -530,7 +546,7 @@ html[data-reduced-motion='true'] *::after {
 }
 @media (max-width: 640px) {
   .profile-banner {
-    height: 220px;
+    height: clamp(220px, 32vw, 440px);
   }
   .profile-header {
     padding-inline: 4px;
@@ -538,10 +554,10 @@ html[data-reduced-motion='true'] *::after {
     flex-wrap: wrap;
   }
   .profile-identity {
-    gap: 12px;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 28px 12px;
   }
   .profile-thought {
-    inset-inline-start: 4px;
     max-width: calc(100vw - 40px);
   }
   .profile-avatar {
@@ -619,10 +635,6 @@ html[data-reduced-motion='true'] *::after {
   color: var(--color-muted, #b8aba3);
 }
 
-.profile-banner {
-  height: clamp(260px, 32vw, 440px);
-  background-size: cover;
-}
 .profile-subsection {
   margin-block: 24px;
   padding: clamp(16px, 3vw, 28px);
