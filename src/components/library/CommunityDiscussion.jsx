@@ -694,6 +694,10 @@ export default function CommunityDiscussion({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
       queryClient.invalidateQueries({ queryKey: ['account', user?._id] }),
+      queryClient.invalidateQueries({
+        queryKey: ['public-profile'],
+        refetchType: 'none',
+      }),
     ])
   }
   const act = async (task) => {

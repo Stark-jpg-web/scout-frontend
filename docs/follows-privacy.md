@@ -20,3 +20,7 @@ Privacy and Preferences both offer Public, Accepted followers, Friends (mutual f
 Viewer-dependent reads wait for session resolution, use viewer-scoped cache keys and cancellation signals, and clear on identity changes. Public profile responses exclude raw private library documents. The privacy page explains sharing and mutual follows.
 
 Deploy the backend update before this frontend. Automated tests were skipped at the user's request.
+
+### Rated shows and poster cards
+
+Activity ratings now have a theme-colored Movies / Shows segmented switch, paginated independently by type. Cards show the poster, title, saved score, rating date, and the owner's posted comment when present. Spoiler comments require explicit reveal, with a link to the original discussion. Layout adapts from three columns to two and one on narrow screens; switching resets pagination. Uses existing activity visibility and viewer-scoped caching. Tests skipped per user instruction.

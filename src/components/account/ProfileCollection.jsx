@@ -6,6 +6,73 @@ import { useSession } from '../../hooks/useSession'
 import { scoutRequest } from '../../services/scoutApi'
 import { avatarUrl } from '../../services/profileApi'
 import { getImageUrl } from '../../utils/constants'
+import '../../pages/ProfilePage.css'
+
+function RatedCard({ item, ar }) {
+  const path = `/${item.media_type}/${item.id}`
+  return (
+    <article className="profile-rated-card">
+      <Link className="profile-rated-cover" to={path}>
+        <img
+          src={getImageUrl(item.poster_path)}
+          alt=""
+          loading="lazy"
+          width="342"
+          height="513"
+        />
+        <span className="profile-rated-score">
+          <span aria-hidden="true">★</span> {item.rating}
+          <small>/10</small>
+        </span>
+        <span className="sr-only">
+          {item.title || (ar ? 'عرض العمل' : 'View title')}
+        </span>
+      </Link>
+      <div className="profile-rated-copy">
+        <h4>
+          <Link to={path}>
+            {item.title || (ar ? 'عرض العمل' : 'View title')}
+          </Link>
+        </h4>
+        {item.ratedAt && (
+          <time dateTime={item.ratedAt}>
+            {new Date(item.ratedAt).toLocaleDateString(ar ? 'ar' : 'en', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </time>
+        )}
+        {item.comment?.content && (
+          <div className="profile-rated-review">
+            <span className="profile-rated-review-label">
+              {ar ? 'تعليق' : 'Comment'}
+            </span>
+            {item.comment.containsSpoilers ? (
+              <details key={item.comment.id}>
+                <summary>
+                  {ar
+                    ? 'يحتوي على حرق — اضغط للعرض'
+                    : 'Contains spoilers · Reveal'}
+                </summary>
+                <p dir="auto">{item.comment.content}</p>
+              </details>
+            ) : (
+              <p dir="auto">{item.comment.content}</p>
+            )}
+            <Link
+              className="profile-rated-discussion"
+              to={`${path}?comment=${encodeURIComponent(item.comment.id)}`}
+            >
+              {ar ? 'عرض المناقشة ↗' : 'View discussion ↗'}
+            </Link>
+          </div>
+        )}
+      </div>
+    </article>
+  )
+}
+
 export default function ProfileCollection({
   ownerId,
   kind: givenKind,
@@ -24,6 +91,8 @@ export default function ProfileCollection({
     ar = i18n.language.startsWith('ar')
   const [page, setPage] = useState(1),
     [type, setType] = useState('all')
+  const selectedType =
+    kind === 'rated' ? (type === 'tv' ? 'tv' : 'movie') : type
   const query = useQuery({
     queryKey: [
       'public-profile',
@@ -31,7 +100,7 @@ export default function ProfileCollection({
       viewer?._id || 'guest',
       kind,
       page,
-      type,
+      selectedType,
       preview,
     ],
     queryFn: ({ signal }) =>
@@ -45,7 +114,7 @@ export default function ProfileCollection({
           '&limit=' +
           (preview ? 6 : 24) +
           '&type=' +
-          type,
+          selectedType,
         { signal }
       ).then((r) => r.data),
     enabled: !!owner && !sessionPending && !sessionError,
@@ -54,8 +123,8 @@ export default function ProfileCollection({
   const label =
     kind === 'rated'
       ? ar
-        ? 'الأفلام المقيمة'
-        : 'Rated movies'
+        ? 'تقييمات الأفلام والمسلسلات'
+        : 'Rated movies & shows'
       : kind === 'favorites'
         ? ar
           ? 'المفضلة'
@@ -104,6 +173,30 @@ export default function ProfileCollection({
           </Link>
         )}
       </div>
+      {kind === 'rated' && (
+        <div
+          className="profile-rating-switch"
+          role="group"
+          aria-label={ar ? 'نوع التقييمات' : 'Rated media type'}
+        >
+          {[
+            ['movie', ar ? 'الأفلام' : 'Movies'],
+            ['tv', ar ? 'المسلسلات' : 'Shows'],
+          ].map(([value, text]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={selectedType === value}
+              onClick={() => {
+                setType(value)
+                setPage(1)
+              }}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       {!preview && kind !== 'rated' && (
         <label className="profile-field">
           {ar ? 'نوع العمل' : 'Media type'}
@@ -142,35 +235,50 @@ export default function ProfileCollection({
         </p>
       )}
       {query.data?.items.length === 0 && (
-        <p>{ar ? 'لا توجد أعمال بعد' : 'No titles yet'}</p>
+        <p className="text-muted mt-5">
+          {kind === 'rated'
+            ? selectedType === 'tv'
+              ? ar
+                ? 'لم تُضف تقييمات لمسلسلات بعد.'
+                : 'No rated shows yet.'
+              : ar
+                ? 'لم تُضف تقييمات لأفلام بعد.'
+                : 'No rated movies yet.'
+            : ar
+              ? 'لا توجد أعمال بعد'
+              : 'No titles yet'}
+        </p>
       )}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-5">
-        {query.data?.items.map((item) => (
-          <Link
-            key={item.media_type + ':' + item.id}
-            to={'/' + item.media_type + '/' + item.id}
-          >
-            <img
-              className="w-full aspect-[2/3] object-cover rounded-xl"
-              src={getImageUrl(item.poster_path)}
-              alt=""
-              loading="lazy"
+      <div
+        className={
+          kind === 'rated'
+            ? 'profile-ratings-grid'
+            : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-5'
+        }
+        aria-busy={query.isFetching}
+      >
+        {query.data?.items.map((item) =>
+          kind === 'rated' ? (
+            <RatedCard
+              key={item.media_type + ':' + item.id}
+              item={item}
+              ar={ar}
             />
-            <p className="text-sm mt-2">{item.title}</p>
-            {kind === 'rated' && (
-              <p className="text-primary text-sm">
-                ★ {item.rating}/10
-                {item.ratedAt && (
-                  <time className="block text-muted" dateTime={item.ratedAt}>
-                    {new Date(item.ratedAt).toLocaleDateString(
-                      ar ? 'ar' : 'en'
-                    )}
-                  </time>
-                )}
-              </p>
-            )}
-          </Link>
-        ))}
+          ) : (
+            <Link
+              key={item.media_type + ':' + item.id}
+              to={'/' + item.media_type + '/' + item.id}
+            >
+              <img
+                className="w-full aspect-[2/3] object-cover rounded-xl"
+                src={getImageUrl(item.poster_path)}
+                alt=""
+                loading="lazy"
+              />
+              <p className="text-sm mt-2">{item.title}</p>
+            </Link>
+          )
+        )}
       </div>
       {!preview && (
         <div className="flex gap-4 mt-6">

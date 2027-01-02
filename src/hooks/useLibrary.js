@@ -139,6 +139,10 @@ export function useLibrary(media) {
       queryClient.invalidateQueries({
         queryKey: ['account', userId, 'stats'],
       })
+      void queryClient.invalidateQueries({
+        queryKey: ['public-profile'],
+        refetchType: 'none',
+      })
       if (variables?.ratingScore !== undefined) {
         const discussionKey = [
           'discussions',
