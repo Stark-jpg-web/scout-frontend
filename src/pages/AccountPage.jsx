@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import FoundingPromo from '../components/account/FoundingPromo'
 import AuthCard from '../components/account/AuthCard'
+import ProviderButtons from '../components/account/ProviderButtons'
 import AccountField from '../components/account/AccountField'
 import { accountRequest } from '../services/accountApi'
 import { useAccountActions, useSession } from '../hooks/useSession'
@@ -35,6 +36,32 @@ export default function AccountPage() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const ar = i18n.language.startsWith('ar')
+  const fieldMessage = (field) => {
+    const code = fieldErrors[field]
+    if (!code) return undefined
+    const copy = {
+      invalidName: [
+        'Use a name of up to 40 characters.',
+        'اكتب اسم لا يزيد عن ٤٠ حرف.',
+      ],
+      invalidUsername: [
+        'Use 3–30 lowercase letters, numbers or underscores.',
+        'استخدم من ٣ لـ٣٠ حرف إنجليزي صغير أو رقم أو شرطة سفلية.',
+      ],
+      taken: ['This username is taken.', 'اسم المستخدم ده مستخدم بالفعل.'],
+      invalidDate: ['Enter a valid birth date.', 'ادخل تاريخ ميلاد صحيح.'],
+      invalidPassword: ['Use 8–128 characters.', 'استخدم من ٨ لـ١٢٨ حرف.'],
+      required: ['This field is required.', 'الحقل ده مطلوب.'],
+      mismatch: ['Passwords must match.', 'كلمات المرور لازم تكون متطابقة.'],
+    }
+    return copy[code]?.[ar ? 1 : 0] || t('account.inputError')
+  }
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length)
+      document.querySelector('[aria-invalid="true"]')?.focus()
+  }, [step, fieldErrors])
 
   useEffect(() => {
     // Keep mailbox proof out of browser history and subsequent copied URLs.
@@ -42,7 +69,12 @@ export default function AccountPage() {
       window.history.replaceState(window.history.state, '', location.pathname)
   }, [token, location.pathname])
 
-  const update = (field) => (event) =>
+  const update = (field) => (event) => {
+    setFieldErrors((old) => {
+      const next = { ...old }
+      delete next[field]
+      return next
+    })
     setProfile({
       ...profile,
       [field]:
@@ -50,8 +82,10 @@ export default function AccountPage() {
           ? event.target.checked
           : event.target.value,
     })
+  }
   const switchStage = (next) => {
     setError('')
+    setFieldErrors({})
     setPassword('')
     setStage(next)
   }
@@ -124,7 +158,25 @@ export default function AccountPage() {
                   ? 'inputError'
                   : 'networkError'
       setError(t(`account.${key}`))
-      if (stage === 'signup' && err.status === 409) setStep(1)
+      if (stage === 'signup' && err.fieldErrors?.length) {
+        const errors = Object.fromEntries(
+          err.fieldErrors.map(({ field, code }) => [
+            field === 'passwordConfirm' ? 'password' : field,
+            code,
+          ])
+        )
+        setFieldErrors(errors)
+        const stages = [
+          ['firstName', 'lastName'],
+          ['username'],
+          ['dateOfBirth'],
+          ['password', 'acceptPrivacy'],
+        ]
+        const invalidStep = stages.findIndex((fields) =>
+          fields.some((field) => errors[field])
+        )
+        if (invalidStep >= 0) setStep(invalidStep)
+      }
     } finally {
       setBusy(false)
     }
@@ -143,6 +195,7 @@ export default function AccountPage() {
 
   return (
     <AuthCard title={title} description={description}>
+      {(stage === 'email' || stage === 'direct') && <ProviderButtons />}
       {location.pathname === '/signup' && <FoundingPromo />}
       <div>
         {stage === 'signup' && (
@@ -241,6 +294,7 @@ export default function AccountPage() {
                       autoComplete="given-name"
                       required
                       maxLength={40}
+                      error={fieldMessage('firstName')}
                       value={profile.firstName}
                       onChange={update('firstName')}
                     />
@@ -249,6 +303,7 @@ export default function AccountPage() {
                       name="family-name"
                       autoComplete="family-name"
                       maxLength={40}
+                      error={fieldMessage('lastName')}
                       value={profile.lastName}
                       onChange={update('lastName')}
                     />
@@ -265,6 +320,7 @@ export default function AccountPage() {
                     pattern="[a-z0-9_]{3,30}"
                     hint={t('account.usernameHint')}
                     dir="ltr"
+                    error={fieldMessage('username')}
                     value={profile.username}
                     onChange={update('username')}
                   />
@@ -277,6 +333,7 @@ export default function AccountPage() {
                     required
                     max={new Date().toISOString().slice(0, 10)}
                     hint={t('account.dateOfBirthHint')}
+                    error={fieldMessage('dateOfBirth')}
                     value={profile.dateOfBirth}
                     onChange={update('dateOfBirth')}
                   />
@@ -292,6 +349,7 @@ export default function AccountPage() {
                       minLength={8}
                       maxLength={128}
                       hint={t('account.passwordHint')}
+                      error={fieldMessage('password')}
                       value={profile.password}
                       onChange={update('password')}
                     />
@@ -299,6 +357,12 @@ export default function AccountPage() {
                       <input
                         type="checkbox"
                         required
+                        aria-invalid={!!fieldErrors.acceptPrivacy}
+                        aria-describedby={
+                          fieldErrors.acceptPrivacy
+                            ? 'privacy-error'
+                            : undefined
+                        }
                         checked={profile.acceptPrivacy}
                         onChange={update('acceptPrivacy')}
                         className="mt-1 h-4 w-4 shrink-0 accent-primary"
@@ -315,6 +379,15 @@ export default function AccountPage() {
                         </Link>
                       </span>
                     </label>
+                    {fieldErrors.acceptPrivacy && (
+                      <p
+                        id="privacy-error"
+                        role="alert"
+                        className="text-red-500 text-sm"
+                      >
+                        {fieldMessage('acceptPrivacy')}
+                      </p>
+                    )}
                   </>
                 )}
               </>

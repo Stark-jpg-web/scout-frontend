@@ -80,8 +80,10 @@ function Card({ item, L }) {
       </Link>
       <span className="text-sm text-muted">
         {item.count} {L('titles', 'عمل')}
-        {' · '}{item.ratingAverage?.toFixed(1) || '0.0'}/10
-        {' · '}{item.ratingCount || 0} {L('ratings', 'تقييمات')}
+        {' · '}
+        {item.ratingCount
+          ? `★ ${item.ratingAverage?.toFixed(1)}/10 · ${item.ratingCount} ${L('ratings', 'تقييمات')}`
+          : L('No ratings yet', 'لا توجد تقييمات بعد')}
       </span>
       <Link
         to={'/u/' + encodeURIComponent(item.owner.username || item.owner._id)}
@@ -468,7 +470,9 @@ function Detail({ id, user, L, ar }) {
         </div>
       </div>
       {error && <p role="status">{error}</p>}
-      <ListCommunity id={id} ownerId={list.owner?._id} user={user} L={L} ar={ar} />
+      <a href="#list-discussion" className="profile-text-button self-start">
+        {L('Discussion & reviews', 'النقاش والمراجعات')}
+      </a>
       {list.entries.map((e, i) => (
         <article key={e._id} className="scout-list-entry">
           <Link to={'/' + e.mediaType + '/' + e.mediaId}>
@@ -543,6 +547,13 @@ function Detail({ id, user, L, ar }) {
         </article>
       ))}
       <PageButtons page={page} setPage={setPage} more={list.hasMore} L={L} />
+      <ListCommunity
+        id={id}
+        ownerId={list.owner?._id}
+        user={user}
+        L={L}
+        ar={ar}
+      />
       {dialog === 'edit' && (
         <Metadata
           L={L}

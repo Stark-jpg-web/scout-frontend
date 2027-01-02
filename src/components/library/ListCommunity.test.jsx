@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ListCommunity from './ListCommunity'
@@ -79,6 +79,39 @@ it('does not offer rating or comment controls to the list creator', async () => 
   expect(screen.queryByLabelText('Rate this list from 1 to 10')).toBeNull()
   expect(screen.queryByLabelText('Leave a comment')).toBeNull()
   expect(
-    screen.getByText('You created this list. Other members can rate and comment on it.')
+    screen.getByText(
+      'You created this list. You can reply to reviews and comments.'
+    )
   ).toBeVisible()
+})
+
+it('uses the confirmed rating response immediately', async () => {
+  scoutRequest.mockImplementation(async (url, options) => {
+    if (options?.method === 'PUT')
+      return { data: { ratingAverage: 9, ratingCount: 3, myRating: 10 } }
+    if (url.includes('/community')) {
+      if (scoutRequest.mock.calls.some(([, o]) => o?.method === 'PUT'))
+        return new Promise(() => {})
+      return {
+        data: {
+          comments: [],
+          ratingAverage: 8.5,
+          ratingCount: 2,
+          myRating: null,
+          page: 1,
+        },
+      }
+    }
+    return { data: {} }
+  })
+  mount({ _id: 'member-1' })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Rate 10 out of 10' })
+  )
+  await waitFor(() =>
+    expect(screen.getByText(/9\.0\/10 · 3 ratings/)).toBeVisible()
+  )
+  expect(
+    screen.getByRole('button', { name: 'Rate 10 out of 10' })
+  ).toHaveAttribute('aria-pressed', 'true')
 })

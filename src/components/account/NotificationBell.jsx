@@ -100,10 +100,32 @@ function actorMeta(actor, ar) {
   const initial = (actor.firstName || actor.username || 'S')
     .slice(0, 1)
     .toUpperCase()
-  return { name, initial, avatar }
+  return { name, display, username, initial, avatar }
 }
 
-function notificationAction(type, hasActor, ar) {
+function notificationAction(type, hasActor, ar, url = '') {
+  if (type === 'unavailable')
+    return ar
+      ? 'هذا المحتوى لم يعد متاحًا'
+      : 'This content is no longer available'
+  if (type === 'mention') {
+    const context = url.startsWith('/lists/')
+      ? ar
+        ? 'نقاش قائمة'
+        : 'a list discussion'
+      : url.includes('/episode/')
+        ? ar
+          ? 'نقاش حلقة'
+          : 'an episode discussion'
+        : url.startsWith('/tv/')
+          ? ar
+            ? 'نقاش مسلسل'
+            : 'a show discussion'
+          : ar
+            ? 'نقاش فيلم'
+            : 'a movie discussion'
+    return ar ? `أشار إليك في ${context}` : `mentioned you in ${context}`
+  }
   if (hasActor) {
     return (
       {
@@ -192,7 +214,12 @@ function NotificationText({ notification, ar }) {
     typeof notification.actor === 'object' &&
     (notification.actor.username || notification.actor.firstName)
   const meta = actorMeta(notification.actor, ar)
-  const action = notificationAction(notification.type, showActor, ar)
+  const action = notificationAction(
+    notification.type,
+    showActor,
+    ar,
+    notification.url
+  )
   const badge =
     notification.type === 'badge' && notification.badge
       ? notification.badge
@@ -200,7 +227,12 @@ function NotificationText({ notification, ar }) {
   const message = showActor ? (
     <span className="notification-message">
       <strong className="notification-actor-name">
-        <bdi>{meta.name}</bdi>
+        <bdi>{meta.display || meta.name}</bdi>
+        {meta.username && (
+          <bdi className="notification-handle" dir="ltr">
+            {meta.username}
+          </bdi>
+        )}
       </strong>{' '}
       <span className="notification-action">{action}</span>
     </span>
@@ -740,9 +772,10 @@ function AccountNotifications({ user }) {
                     >
                       <div className="notification-row-main">
                         <Link
-                          to={n.url}
+                          to={n.url || '#'}
                           className="notification-row-link"
-                          onClick={() => {
+                          onClick={(event) => {
+                            if (!n.url) event.preventDefault()
                             markRead([n._id], { invalidate: false })
                             closeDialog()
                           }}
@@ -856,7 +889,7 @@ function AccountNotifications({ user }) {
               <BlackHoleIcon size={16} />
             </span>
             <Link
-              to={toast.item.url}
+              to={toast.item.url || '#'}
               className="notification-toast-link"
               onClick={() => {
                 markRead([toast.item._id])

@@ -19,6 +19,7 @@ export async function scoutRequest(
       data?.message || 'Scout could not complete this request.'
     )
     error.status = response.status
+    error.fieldErrors = Array.isArray(data?.fieldErrors) ? data.fieldErrors : []
     throw error
   }
   return data

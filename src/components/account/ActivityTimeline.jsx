@@ -1,3 +1,4 @@
+import { episodePath } from '../../hooks/useEpisodeRatings'
 import LoadingSkeleton from '../ui/LoadingSkeleton'
 import { useState, Fragment } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -87,7 +88,11 @@ export default function ActivityTimeline({
           )}
           <Link
             className="scout-timeline-row"
-            to={'/' + item.mediaType + '/' + item.mediaId}
+            to={
+              item.mediaType === 'episode'
+                ? episodePath(item)
+                : '/' + item.mediaType + '/' + item.mediaId
+            }
           >
             <img
               className="scout-activity-poster"
@@ -97,6 +102,12 @@ export default function ActivityTimeline({
             />
             <span className="flex-1">
               {item.title || '#' + item.mediaId}
+              {item.mediaType === 'episode' && (
+                <small>
+                  {ar ? 'حلقة' : 'Episode'} · S{item.seasonNumber}E
+                  {item.episodeNumber}
+                </small>
+              )}
               <small>
                 {labels[item.action]}{' '}
                 {item.action === 'rated' && item.rating != null

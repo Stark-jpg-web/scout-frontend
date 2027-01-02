@@ -38,6 +38,7 @@ export default function MentionInput({
   onChange,
   ar,
   inputRef,
+  listId,
   ...props
 }) {
   const ownRef = useRef(null),
@@ -50,25 +51,31 @@ export default function MentionInput({
   const token =
     value
       .slice(0, cursor)
-      .match(/(^|[^\p{L}\p{N}_@])@([a-z0-9_]{1,30})$/iu)?.[2] || ''
-  const debounced = useDebounce(token.toLowerCase(), 240)
+      .match(/(^|[^\p{L}\p{N}_@])@([\p{L}\p{N}_]{0,40})$/iu)?.[2] ?? null
+  const debounced = useDebounce(token?.toLowerCase() ?? '', 240)
   const results = useQuery({
-    queryKey: ['account', user?._id, 'mention-search', debounced],
+    queryKey: ['account', user?._id, 'mention-search', listId || '', debounced],
     queryFn: ({ signal }) =>
-      scoutRequest('/discussions/mentions?q=' + encodeURIComponent(debounced), {
-        signal,
-      }).then((r) => r.data.users),
-    enabled: !!user && focused && !!token && debounced === token.toLowerCase(),
+      scoutRequest(
+        '/discussions/mentions?q=' +
+          encodeURIComponent(debounced) +
+          (listId ? '&list=' + encodeURIComponent(listId) : ''),
+        {
+          signal,
+        }
+      ).then((r) => r.data.users),
+    enabled:
+      !!user && focused && token !== null && debounced === token.toLowerCase(),
     staleTime: 30000,
   })
   const candidates =
-    focused && token && debounced === token.toLowerCase()
+    focused && token !== null && debounced === token.toLowerCase()
       ? results.data || []
       : []
   const select = (person) => {
     const start = cursor - token.length - 1
     const end =
-      cursor + (value.slice(cursor).match(/^[a-z0-9_]*/i)?.[0].length || 0)
+      cursor + (value.slice(cursor).match(/^[\p{L}\p{N}_]*/u)?.[0].length || 0)
     const next = '@' + person.username + ' '
     onChange(value.slice(0, start) + next + value.slice(end))
     setCursor(start + next.length)

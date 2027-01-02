@@ -214,9 +214,102 @@
 
 /* Keep four signed-in controls usable on the narrowest phones in either direction. */
 @media (max-width: 380px) {
-  .scout-navbar-row { padding-inline: 8px; gap: 4px; }
-  .scout-navbar-row > div { gap: 4px; min-width: 0; }
+  .scout-navbar-row {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .scout-navbar-row > div {
+    gap: 4px;
+    min-width: 0;
+  }
   .scout-navbar-row .notification-bell,
-  .scout-navbar-row .profile-mobile-toggle { min-width: 44px; padding-inline: 8px; }
-  .scout-navbar-wordmark { display: none; }
+  .scout-navbar-row .profile-mobile-toggle {
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+  .scout-navbar-wordmark {
+    display: none;
+  }
+}
+
+.list-thread-card {
+  min-width: 0;
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  scroll-margin-block-start: 6rem;
+}
+.list-replies {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.6rem;
+}
+.list-comment-highlight {
+  outline: 2px solid var(--primary);
+  transition: outline-color 1.5s ease;
+}
+.list-community [aria-invalid='true'] {
+  border-color: #d14343;
+  outline: 1px solid #d14343;
+}
+#list-discussion {
+  scroll-margin-block-start: 6rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .list-comment-highlight {
+    transition: none;
+  }
+}
+
+.scout-provider-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid #747775;
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 600;
+}
+.scout-provider-button.scout-provider-apple {
+  background: #000;
+  color: #fff;
+  border-color: #666;
+}
+.scout-provider-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.scout-provider-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.scout-inline-field-error {
+  display: block;
+  color: #b42318;
+  font-size: 0.82rem;
+  margin-block: 0.3rem;
+  overflow-wrap: anywhere;
+}
+html:not(.light) .scout-inline-field-error {
+  color: #ffb4aa;
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  outline: 2px solid #d84b45;
+  outline-offset: 1px;
+}
+.notification-handle {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.notification-actor-name {
+  display: block;
 }

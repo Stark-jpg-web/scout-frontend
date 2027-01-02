@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaShareAlt } from 'react-icons/fa'
+import { discussionPath } from '../../hooks/useEpisodeRatings'
 import { useSession } from '../../hooks/useSession'
 
 export default function ShareButton({
@@ -20,7 +21,10 @@ export default function ShareButton({
     user?.firstName || user?.username || (ar ? 'عضو Scout' : 'a Scout member')
   const title = media?.title || media?.name || ''
   const path = media
-    ? `/${media.media_type || (media.name && !media.title ? 'tv' : 'movie')}/${media.id}`
+    ? discussionPath(
+        media,
+        media.media_type || (media.name && !media.title ? 'tv' : 'movie')
+      )
     : `/u/${encodeURIComponent(username)}`
   const destination = new URL(path, window.location.origin)
   if (commentId) destination.searchParams.set('comment', commentId)

@@ -1,3 +1,4 @@
+import useFormFeedback from '../../hooks/useFormFeedback'
 import MessagingProvider from '../messaging/MessagingProvider'
 import '../../styles/messaging.css'
 import { Outlet } from 'react-router-dom'
@@ -16,6 +17,7 @@ import MediaNotifications from '../ui/MediaNotifications'
 
 function AppLayout() {
   useSessionSync()
+  useFormFeedback()
   const { data: user, isPending } = useSession()
   const { i18n } = useTranslation()
   const theme = useStore((state) => state.theme)

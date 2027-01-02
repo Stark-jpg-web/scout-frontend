@@ -27,6 +27,7 @@ import BadgeCollection from '../components/account/BadgeCollection'
 import BadgePill from '../components/account/BadgePill'
 import { notifyMedia } from '../utils/notifyMedia'
 import AvatarEditor from '../components/account/AvatarEditor'
+import ProviderButtons from '../components/account/ProviderButtons'
 import './ProfilePage.css'
 import { FaSignOutAlt } from 'react-icons/fa'
 
@@ -892,6 +893,7 @@ export default function ProfilePage() {
           ) : (
             <>
               <PreferencesControls className="max-w-md" />
+              <ProviderButtons link providerOnly={user.providerOnly} />
               <div className="profile-settings-grid">
                 {[
                   [
