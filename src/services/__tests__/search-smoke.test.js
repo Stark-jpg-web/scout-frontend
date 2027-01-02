@@ -54,3 +54,30 @@ it('orders relevant candidates by popularity before title similarity', async () 
   const result = await searchMedia('La La Land', 'movie')
   expect(result.results.map((x) => x.id)).toEqual([2, 1])
 })
+
+it('recovers a transposition through a bounded prefix search and excludes unrelated popularity', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) => {
+      const q = new URL(url).searchParams.get('query')
+      return {
+        ok: true,
+        json: async () => ({
+          results:
+            q === 'la la'
+              ? [{ id: 313369, title: 'La La Land', popularity: 200 }]
+              : [
+                  {
+                    id: 777,
+                    title: 'Completely unrelated blockbuster',
+                    popularity: 999999,
+                  },
+                ],
+        }),
+      }
+    })
+  )
+  const result = await searchMedia('La La Lnad', 'movie')
+  expect(result.results.map((m) => m.id)).toEqual([313369])
+  expect(fetch.mock.calls.length).toBeLessThanOrEqual(8)
+})

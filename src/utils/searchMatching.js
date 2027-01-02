@@ -48,9 +48,7 @@ export function titleScore(query, item) {
             : 0
       )
     })
-  return (
-    Math.max(0, ...scores) + Math.min(5, Math.log10(1 + (item.popularity || 0)))
-  )
+  return Math.max(0, ...scores)
 }
 export function queryVariants(input) {
   const query = normalizeTitle(input).slice(0, 120),
@@ -84,4 +82,9 @@ export function queryVariants(input) {
   if (words.length > 1)
     variants.push(words.slice(0, -1).join(' '), words.slice(1).join(' '))
   return [...new Set(variants)].filter(Boolean).slice(0, 6)
+}
+
+export function relevantTitle(query, item) {
+  const compact = normalizeTitle(query).replaceAll(' ', '')
+  return titleScore(query, item) >= (compact.length < 4 ? 70 : 54)
 }

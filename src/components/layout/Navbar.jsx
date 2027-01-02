@@ -27,6 +27,7 @@ export default function Navbar() {
     ['/search', 'search'],
     ['/favorites', 'favorites'],
     ['/watchlist', 'watchlist'],
+    ['/lists', 'lists'],
   ]
   const navigation = links.map(([to, key]) => (
     <NavLink
@@ -79,10 +80,10 @@ export default function Navbar() {
       ref={headerRef}
       className="relative z-50 border-b border-border bg-surface text-foreground"
     >
-      <div className="flex min-h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="scout-navbar-row flex min-h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link to="/" aria-label="Scout" className="flex items-center gap-2">
           <BrandLogo size="default" />
-          <span className="flex flex-col">
+          <span className="scout-navbar-wordmark flex flex-col">
             <span className="text-xl sm:text-3xl font-extrabold">
               {t('app.name')}
             </span>
@@ -92,13 +93,13 @@ export default function Navbar() {
           </span>
         </Link>
         <nav
-          className="hidden md:flex gap-1"
+          className="hidden xl:flex gap-1"
           aria-label={t('navigation.mainLabel')}
         >
           {navigation}
         </nav>
         <div className="flex items-center gap-2">
-          <div className="hidden md:block">
+          <div className="hidden xl:block">
             <SettingsDropdown />
           </div>
           <MessagesButton />
@@ -118,7 +119,7 @@ export default function Navbar() {
       {open && (
         <nav
           id="mobile-nav-menu"
-          className="flex flex-col p-4 border-t border-border md:hidden"
+          className="flex flex-col p-4 border-t border-border xl:hidden"
         >
           {navigation}
           <div className="mt-3 border-t border-border pt-3">

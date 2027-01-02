@@ -1,3 +1,4 @@
+import UserIdentity from './UserIdentity'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -38,7 +39,7 @@ export default function SocialPanel({
       await scoutRequest('/social/' + id + '/' + name, { method: 'POST' })
       await client.invalidateQueries({
         predicate: (q) =>
-          ['social', 'public-profile', 'discussions', 'account'].includes(
+          ['social', 'public-profile', 'discussions', 'account', 'lists'].includes(
             q.queryKey[0]
           ),
       })
@@ -146,7 +147,15 @@ export default function SocialPanel({
       )}
       {list && (
         <ProfileDialog
-          title={ar ? (list === 'followers' ? 'المتابعون' : 'يتابع') : list}
+          title={
+            ar
+              ? list === 'followers'
+                ? 'المتابعون'
+                : 'يتابع'
+              : list === 'followers'
+                ? 'Followers'
+                : 'Following'
+          }
           onClose={() => setList('')}
         >
           {users.isPending && (
@@ -161,7 +170,7 @@ export default function SocialPanel({
                 to={'/u/' + encodeURIComponent(u.username || u._id)}
                 onClick={() => setList('')}
               >
-                {u.firstName} @{u.username || u.name}
+                <UserIdentity user={u} />
               </Link>
               {own && list === 'followers' && (
                 <button
@@ -191,7 +200,7 @@ export default function SocialPanel({
           {users.data?.users.length === 0 && (
             <p>{ar ? 'القائمة فارغة' : 'No accounts yet'}</p>
           )}
-          <div className="flex gap-3">
+          <div className="flex gap-3" hidden={page===1&&!users.data?.hasMore}>
             <button disabled={page === 1} onClick={() => setPage(page - 1)}>
               {ar ? 'السابق' : 'Previous'}
             </button>

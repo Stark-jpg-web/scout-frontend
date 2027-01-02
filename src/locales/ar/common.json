@@ -60,6 +60,7 @@
     "arabic": "العربية"
   },
   "navigation": {
+    "lists": "القوائم",
     "mainLabel": "الرئيسية",
     "discover": "اكتشف",
     "search": "بحث",
@@ -70,6 +71,8 @@
     "contact": "اتصل بنا"
   },
   "general": {
+    "previous": "السابق",
+    "next": "التالي",
     "feedUnavailable": "تعذّر تحميل هذا القسم.",
     "space": " ",
     "in": "في",

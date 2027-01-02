@@ -16,6 +16,7 @@ import { FaSearch, FaTimes } from 'react-icons/fa'
 function SearchPage() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
+  const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const initialQuery = searchParams.get('q') || ''
   const typeParam = searchParams.get('type')
   const urlType =
@@ -49,6 +50,7 @@ function SearchPage() {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
+        next.delete('page')
         if (value) next.set('q', value)
         else next.delete('q')
         return next
@@ -62,7 +64,8 @@ function SearchPage() {
   // Execute TMDB search when searching movies/tv
   const mediaQuery = useSearchMedia(
     searchingUsers ? '' : debouncedQuery,
-    searchingUsers ? storedType : mediaType
+    searchingUsers ? storedType : mediaType,
+    page
   )
 
   // Execute Scout user search when searching users
@@ -96,6 +99,7 @@ function SearchPage() {
       (current) => {
         const next = new URLSearchParams(current)
         next.set('type', nextType)
+        next.delete('page')
         return next
       },
       { replace: true }
@@ -277,8 +281,43 @@ function SearchPage() {
                   {t('search.updating', 'Updating results…')}
                 </p>
               )}
-              <div className={mediaQuery.isPlaceholderData ? 'opacity-60' : undefined}>
+              <div
+                className={
+                  mediaQuery.isPlaceholderData ? 'opacity-60' : undefined
+                }
+              >
                 <MediaGrid items={results} badgeVariant="" />
+                {(page > 1 || mediaQuery.data?.total_pages > page) && (
+                  <div className="scout-list-actions mt-4">
+                    <button
+                      className="profile-button"
+                      disabled={page === 1}
+                      onClick={() =>
+                        setSearchParams((p) => {
+                          const n = new URLSearchParams(p)
+                          n.set('page', String(page - 1))
+                          return n
+                        })
+                      }
+                    >
+                      {t('general.previous')}
+                    </button>
+                    <span>{page}</span>
+                    <button
+                      className="profile-button"
+                      disabled={page >= mediaQuery.data?.total_pages}
+                      onClick={() =>
+                        setSearchParams((p) => {
+                          const n = new URLSearchParams(p)
+                          n.set('page', String(page + 1))
+                          return n
+                        })
+                      }
+                    >
+                      {t('general.next')}
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           ) : (

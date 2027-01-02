@@ -60,6 +60,7 @@
     "arabic": "العربية"
   },
   "navigation": {
+    "lists": "Lists",
     "mainLabel": "Home",
     "discover": "Discover",
     "search": "Search",
@@ -70,6 +71,8 @@
     "contact": "Contact"
   },
   "general": {
+    "previous": "Previous",
+    "next": "Next",
     "space": " ",
     "in": "in",
     "seeAll": "See All",

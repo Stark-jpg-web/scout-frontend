@@ -2,6 +2,7 @@ import {
   queryVariants,
   titleScore,
   normalizeTitle,
+  relevantTitle,
 } from '../../utils/searchMatching'
 const baseUrl = import.meta.env.VITE_TMDB_BASE_URL
 const accessToken = import.meta.env.VITE_TMDB_ACCESS_TOKEN
@@ -156,6 +157,17 @@ export function fetchGenres(mediaType = 'movie', language = 'en-US') {
   return fetchWithFallBack(`/genre/${mediaType}/list`, { language })
 }
 
+const searchWindows = new Map()
+function pageWindow(first, results, page) {
+  const start = (page - 1) * 20
+  return {
+    ...first,
+    page,
+    results: results.slice(start, start + 20),
+    total_results: results.length,
+    total_pages: Math.ceil(results.length / 20),
+  }
+}
 export async function searchMedia(
   query,
   mediaType = 'movie',
@@ -175,59 +187,54 @@ export async function searchMedia(
   const variants = queryVariants(query)
   if (!variants.length)
     return { page: 1, results: [], total_pages: 0, total_results: 0 }
-  const first = await fetchWithFallBack(
-    `/search/${mediaType}`,
-    { query: variants[0], page, language, include_adult: false },
-    signal
-  )
-  if (page !== 1) return first
-  if (!Array.isArray(first.results)) return first
-  // A strong result avoids extra upstream queries. Weak result sets need more candidates.
-  if (
-    first.results.some(
-      (item) =>
-        titleScore(query, item) >= 95 &&
-        item.vote_count >= 1000 &&
-        [item.title, item.name, item.original_title, item.original_name].some(
-          (title) => normalizeTitle(title) === normalizeTitle(query)
-        )
+  const cacheKey = JSON.stringify([normalizeTitle(query), mediaType, language])
+  const cached = searchWindows.get(cacheKey)
+  if (page > 1 && cached && Date.now() - cached.at < 120000)
+    return pageWindow(cached.first, cached.results, page)
+  const request = (candidate, p = 1) =>
+    fetchWithFallBack(
+      `/search/${mediaType}`,
+      { query: candidate, page: p, language, include_adult: false },
+      signal
     )
-  )
-    return {
-      ...first,
-      results: [...first.results].sort(
-        (a, b) =>
-          (b.popularity || 0) - (a.popularity || 0) ||
-          titleScore(query, b) - titleScore(query, a)
-      ),
-    }
-  const extra = await Promise.allSettled(
-    variants
-      .slice(1)
-      .map((candidate) =>
-        fetchWithFallBack(
-          `/search/${mediaType}`,
-          { query: candidate, page: 1, language, include_adult: false },
-          signal
-        )
+  const first = await request(variants[0])
+  const strong = first.results?.some(
+    (item) =>
+      titleScore(query, item) === 100 &&
+      item.vote_count >= 1000 &&
+      [item.title, item.name, item.original_title, item.original_name].some(
+        (title) => normalizeTitle(title) === normalizeTitle(query)
       )
   )
+  const jobs = []
+  if (first.total_pages > 1) jobs.push(request(variants[0], 2))
+  if (first.total_pages > 2) jobs.push(request(variants[0], 3))
+  if (!strong)
+    variants.slice(1).forEach((candidate) => jobs.push(request(candidate)))
+  const extra = await Promise.allSettled(jobs)
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-  const unique = new Map(first.results.map((item) => [item.id, item]))
-  for (const response of extra)
-    if (response.status === 'fulfilled')
-      for (const item of response.value.results)
-        if (!unique.has(item.id)) unique.set(item.id, item)
+  const unique = new Map()
+  for (const item of [
+    ...(first.results || []),
+    ...extra.flatMap((r) =>
+      r.status === 'fulfilled' ? r.value.results || [] : []
+    ),
+  ]) {
+    if (mediaType === 'multi' && !['movie', 'tv'].includes(item.media_type))
+      continue
+    if (relevantTitle(query, item))
+      unique.set((item.media_type || mediaType) + ':' + item.id, item)
+  }
   const results = [...unique.values()].sort(
     (a, b) =>
       (b.popularity || 0) - (a.popularity || 0) ||
-      titleScore(query, b) - titleScore(query, a)
+      titleScore(query, b) - titleScore(query, a) ||
+      a.id - b.id
   )
-  return {
-    ...first,
-    results,
-    total_results: Math.max(first.total_results, results.length),
-  }
+  if (searchWindows.size >= 40)
+    searchWindows.delete(searchWindows.keys().next().value)
+  searchWindows.set(cacheKey, { first, results, at: Date.now() })
+  return pageWindow(first, results, page)
 }
 
 export async function fetchMediaDetails(

@@ -1,3 +1,4 @@
+import WatchedButton from '../components/media/WatchedButton'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -230,6 +231,7 @@ function MediaDetailsPage() {
             <div className="absolute top-3 start-3 z-10 flex gap-2 drop-shadow-lg">
               <FavoriteBadge media={media} />
               <Watchlist media={media} />
+              <WatchedButton media={{ ...media, media_type: mediaType }} />
             </div>
             {/* Rating Badge Top-End Corner */}
             {(media.vote_average !== undefined || scoutRatingCount > 0) && (
@@ -353,6 +355,7 @@ function MediaDetailsPage() {
             <div className="scale-110 flex items-center gap-2">
               <FavoriteBadge media={media} />
               <Watchlist media={media} />
+              <WatchedButton media={{ ...media, media_type: mediaType }} />
             </div>
           </div>
 

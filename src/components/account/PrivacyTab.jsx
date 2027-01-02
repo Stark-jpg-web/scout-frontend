@@ -1,3 +1,4 @@
+import UserIdentity from './UserIdentity'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,9 +22,13 @@ export default function PrivacyTab({ user, ar }) {
       await task()
       await client.invalidateQueries({
         predicate: (q) =>
-          ['account', 'social', 'public-profile', 'discussions'].includes(
-            q.queryKey[0]
-          ),
+          [
+            'account',
+            'social',
+            'public-profile',
+            'discussions',
+            'lists',
+          ].includes(q.queryKey[0]),
       })
       setMessage(ar ? 'تم الحفظ' : 'Saved')
     } catch (e) {
@@ -170,7 +175,7 @@ export default function PrivacyTab({ user, ar }) {
       {records.data?.users.map((u) => (
         <div key={u._id} className="notification-row">
           <Link to={'/u/' + encodeURIComponent(u.username || u._id)}>
-            {u.firstName} @{u.username || u.name}
+            <UserIdentity user={u} />
           </Link>
           <div className="flex gap-3">
             {(section === 'blocks' ? ['unblock'] : ['approve', 'reject']).map(

@@ -1,3 +1,5 @@
+import WatchedHistory from '../components/account/WatchedHistory'
+import ActivityTimeline from '../components/account/ActivityTimeline'
 import ProfileCollection from '../components/account/ProfileCollection'
 import PrivacyTab from '../components/account/PrivacyTab'
 import SocialPanel from '../components/account/SocialPanel'
@@ -41,6 +43,8 @@ const presets = [
   ['⭐', 'Just discovered a masterpiece', 'اكتشفت تحفة فنية'],
   ['📚', 'Catching up on my watchlist', 'ألحق بقائمة المشاهدة'],
 ]
+const normalizeUsername = (v) =>
+  (v || '').trim().toLowerCase().replace(/\s+/g, '_')
 const currentTime = () => Date.now()
 const image = (path, size = 'w342') =>
   /^\/[\w-]+\.(jpg|png|webp)$/.test(path || '')
@@ -59,6 +63,7 @@ export default function ProfilePage() {
     'overview',
     'favorites',
     'activity',
+    'watched',
     'badges',
     'privacy',
     'preferences',
@@ -86,7 +91,7 @@ export default function ProfilePage() {
   const [previewBanner, setPreviewBanner] = useState(null)
 
   const debounced = useDebounce(query, 400)
-  const debouncedUsername = useDebounce(form.username || '', 500)
+  const debouncedUsername = useDebounce(normalizeUsername(form.username), 500)
   const language = ar ? 'ar-SA' : 'en-US'
   const attachedDetails = useQuery({
     queryKey: ['profile-title', attached?.media_type, attached?.id, language],
@@ -227,12 +232,6 @@ export default function ProfilePage() {
       rating: item.userRating,
       at: null,
     }))
-  const activityLabel = (item) =>
-    item.action === 'favorited'
-      ? L('Added to favorites', 'أضيف إلى المفضلة')
-      : item.action === 'watchlisted'
-        ? L('Added to watchlist', 'أضيف إلى قائمة المشاهدة')
-        : L(`Rated ${item.rating}/10`, `قيّمت ${item.rating}/10`)
   const changeActivityPrivacy = (value) =>
     run(() => save('/me/preferences', { activityPrivacy: value }), false)
   const changeFavoritesPrivacy = (value) =>
@@ -759,6 +758,7 @@ export default function ProfilePage() {
           ['overview', L('Overview', 'نظرة عامة')],
           ['favorites', L('Favorites', 'المفضلة')],
           ['activity', L('Activity', 'النشاط')],
+          ['watched', L('Watched', 'تمت المشاهدة')],
           ['badges', L('Badges', 'الشارات')],
           ['privacy', L('Privacy', 'الخصوصية')],
           ['preferences', L('Preferences', 'التفضيلات')],
@@ -834,58 +834,21 @@ export default function ProfilePage() {
               )}
             </p>
           )}
-          {stats.isError ? (
-            <button className="profile-button" onClick={() => stats.refetch()}>
-              {L('Retry activity', 'إعادة تحميل النشاط')}
-            </button>
-          ) : activity.length ? (
-            <>
-              {activity.length > 0 && (
-                <div className="profile-activity">
-                  {activity.map((item) => (
-                    <Link
-                      key={`${item.action}:${item.mediaType}:${item.mediaId}`}
-                      to={`/${item.mediaType}/${item.mediaId}`}
-                    >
-                      <span className="profile-activity-copy">
-                        <span>{item.title || `#${item.mediaId}`}</span>
-                        {item.at && (
-                          <small className="text-muted">
-                            {new Date(item.at).toLocaleDateString(language, {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </small>
-                        )}
-                      </span>
-                      <span className="profile-activity-kind text-primary">
-                        {activityLabel(item)}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="profile-quiet">
-              <span>✧</span>
-              <p>
-                {L('Your story is just getting started.', 'حكايتك بدأت للتو.')}
-              </p>
-              <p className="text-sm text-muted">
-                {L(
-                  'Your ratings, favorites and watchlist additions will appear here.',
-                  'ستظهر هنا تقييماتك ومفضلتك وإضافاتك إلى قائمة المشاهدة.'
-                )}
-              </p>
-              <Link to="/" className="profile-text-button">
-                {L('Find your next watch', 'اكتشف عملك القادم')} ↗
-              </Link>
-            </div>
+          <ActivityTimeline
+            ar={ar}
+            owner={user}
+            viewer={user}
+            preview={tab === 'overview' || !user}
+            initial={activity}
+          />
+          {tab === 'overview' && user && (
+            <Link to="/profile?tab=activity" className="profile-text-button">
+              {L('See all activity', 'عرض كل النشاط')}
+            </Link>
           )}
         </section>
       )}
+      {user && tab === 'watched' && <WatchedHistory user={user} ar={ar} />}
       {user && tab === 'activity' && (
         <ProfileCollection ownerId={user._id} kind="rated" subsection />
       )}
@@ -1153,6 +1116,7 @@ export default function ProfilePage() {
                 run(() =>
                   save('/updateMe', {
                     ...form,
+                    username: normalizeUsername(form.username),
                     ...(form.dateOfBirth ? {} : { dateOfBirth: undefined }),
                   })
                 )
@@ -1169,12 +1133,27 @@ export default function ProfilePage() {
               })}
               {field('username', L('Username', 'اسم المستخدم'), {
                 required: true,
-                minLength: 3,
-                maxLength: 30,
-                pattern: '[a-z0-9_]{3,30}',
+                onBlur: () =>
+                  setForm((current) => ({
+                    ...current,
+                    username: normalizeUsername(current.username),
+                  })),
                 dir: 'ltr',
                 autoComplete: 'username',
               })}
+              {form.username && (
+                <p className="text-sm text-muted">
+                  <bdi dir="ltr">@{normalizeUsername(form.username)}</bdi>
+                  {!/^[a-z0-9_]{3,30}$/.test(
+                    normalizeUsername(form.username)
+                  ) &&
+                    ' · ' +
+                      L(
+                        'Use 3–30 letters, numbers or underscores',
+                        'استخدم ٣–٣٠ حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية'
+                      )}
+                </p>
+              )}
               {availability.data && (
                 <p role="status" className="text-sm">
                   {availability.data.data.available
