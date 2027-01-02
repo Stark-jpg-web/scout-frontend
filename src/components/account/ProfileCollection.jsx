@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useSession } from '../../hooks/useSession'
 import { scoutRequest } from '../../services/scoutApi'
 import { avatarUrl } from '../../services/profileApi'
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa'
 import { getImageUrl } from '../../utils/constants'
 import '../../pages/ProfilePage.css'
 
@@ -166,10 +167,21 @@ export default function ProfileCollection({
         )}
         {preview && query.data && (
           <Link
-            className="profile-text-button"
+            className="profile-text-button group inline-flex items-center gap-1.5"
             to={'/u/' + encodeURIComponent(profile) + '/' + kind}
           >
-            {ar ? 'عرض الكل' : 'See all'}
+            <span>{ar ? 'عرض الكل' : 'See all'}</span>
+            {ar ? (
+              <FaArrowLeft
+                className="text-xs transition-transform group-hover:-translate-x-1"
+                aria-hidden="true"
+              />
+            ) : (
+              <FaArrowRight
+                className="text-xs transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            )}
           </Link>
         )}
       </div>

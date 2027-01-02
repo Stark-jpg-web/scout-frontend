@@ -1,14 +1,17 @@
-import { useState, useRef, useEffect } from 'react'
+import { useCallback, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaCog } from 'react-icons/fa'
 import useStore from '../../store/useStore'
 import { useSession } from '../../hooks/useSession'
+import { useDismissMenu } from '../../hooks/useDismissMenu'
 import PreferencesControls from './PreferencesControls'
 
 function SettingsDropdown() {
   const { t, i18n } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef(null)
+  const close = useCallback(() => setIsOpen(false), [])
+  useDismissMenu(isOpen, dropdownRef, close)
   const { data: user } = useSession()
 
   const storedTheme = useStore((state) => state.theme)
@@ -19,34 +22,6 @@ function SettingsDropdown() {
 
   const currentLang = i18n.resolvedLanguage || i18n.language || 'en'
   const isArabic = currentLang.startsWith('ar')
-
-  // Close when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false)
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside)
-      document.addEventListener('touchstart', handleClickOutside)
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-      document.removeEventListener('touchstart', handleClickOutside)
-    }
-  }, [isOpen])
-
-  // Close on Escape key
-  useEffect(() => {
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
 
   return (
     <div className="relative" ref={dropdownRef}>

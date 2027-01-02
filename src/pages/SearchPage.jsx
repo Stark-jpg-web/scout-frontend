@@ -1,26 +1,37 @@
 import { useEffect } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 import useStore from '../store/useStore.js'
 import { useSearchMedia } from '../hooks/useMovies.js'
 import { useDebounce } from '../hooks/useDebounce.js'
+import { scoutRequest } from '../services/scoutApi.js'
+import { avatarUrl } from '../services/profileApi.js'
 import { CURATED_GENRES } from '../utils/constants.js'
 import MediaGrid from '../components/media/MediaGrid.jsx'
 import MediaTypeSwitcher from '../components/ui/MediaTypeSwitcher.jsx'
+import BadgePill from '../components/account/BadgePill.jsx'
 import { FaSearch, FaTimes } from 'react-icons/fa'
 
 function SearchPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const ar = i18n.language.startsWith('ar')
   const [searchParams, setSearchParams] = useSearchParams()
   const initialQuery = searchParams.get('q') || ''
   const typeParam = searchParams.get('type')
-  const urlType = typeParam === 'movie' || typeParam === 'tv' ? typeParam : null
+  const urlType =
+    typeParam === 'movie' || typeParam === 'tv' || typeParam === 'users'
+      ? typeParam
+      : null
   const storedType = useStore((state) => state.mediaType)
   const setStoredType = useStore((state) => state.setMediaType)
   const mediaType = urlType || storedType
+  const searchingUsers = mediaType === 'users'
 
   useEffect(() => {
-    if (urlType && urlType !== storedType) setStoredType(urlType)
+    if ((urlType === 'movie' || urlType === 'tv') && urlType !== storedType) {
+      setStoredType(urlType)
+    }
   }, [urlType, storedType, setStoredType])
 
   useEffect(() => {
@@ -47,25 +58,41 @@ function SearchPage() {
     )
   }
   const debouncedQuery = useDebounce(initialQuery, 400)
-
-  // Execute TanStack Query search
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    isPlaceholderData,
-    refetch,
-  } = useSearchMedia(debouncedQuery, mediaType)
-
-  const results = data?.results || []
-  const totalResults = data?.total_results || 0
   const hasSearched = debouncedQuery.trim().length > 0
-  const hasData = Boolean(data)
+
+  // Execute TMDB search when searching movies/tv
+  const mediaQuery = useSearchMedia(
+    searchingUsers ? '' : debouncedQuery,
+    searchingUsers ? storedType : mediaType
+  )
+
+  // Execute Scout user search when searching users
+  const usersQuery = useQuery({
+    queryKey: ['scout-user-search', debouncedQuery],
+    queryFn: ({ signal }) =>
+      scoutRequest(`/social/search?q=${encodeURIComponent(debouncedQuery)}`, {
+        signal,
+      }).then((r) => r.data),
+    enabled: searchingUsers && hasSearched,
+    staleTime: 30000,
+  })
+
+  const results = mediaQuery.data?.results || []
+  const userResults = usersQuery.data?.users || []
+  const totalResults = searchingUsers
+    ? usersQuery.data?.total || 0
+    : mediaQuery.data?.total_results || 0
+  const hasData = Boolean(searchingUsers ? usersQuery.data : mediaQuery.data)
+  const isLoading = searchingUsers ? usersQuery.isPending : mediaQuery.isLoading
+  const isFetching = searchingUsers
+    ? usersQuery.isFetching
+    : mediaQuery.isFetching
+  const isError = searchingUsers ? usersQuery.isError : mediaQuery.isError
+  const refetch = searchingUsers ? usersQuery.refetch : mediaQuery.refetch
   const otherType = mediaType === 'movie' ? 'tv' : 'movie'
 
   const chooseType = (nextType) => {
-    setStoredType(nextType)
+    if (nextType !== 'users') setStoredType(nextType)
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -99,16 +126,28 @@ function SearchPage() {
             </h1>
             <p className="text-sm text-muted">
               {hasSearched
-                ? t('search.resultsFound', {
-                    count: totalResults.toLocaleString(),
-                  })
-                : t('search.startSearching')}
+                ? searchingUsers
+                  ? ar
+                    ? `تم العثور على ${totalResults.toLocaleString()} مستخدم`
+                    : `Found ${totalResults.toLocaleString()} Scout users`
+                  : t('search.resultsFound', {
+                      count: totalResults.toLocaleString(),
+                    })
+                : searchingUsers
+                  ? ar
+                    ? 'ابحث عن أعضاء Scout بالاسم أو اسم المستخدم.'
+                    : 'Search Scout members by name or @username.'
+                  : t('search.startSearching')}
             </p>
           </div>
 
-          {/* Media Type Switcher Tabs */}
+          {/* Media Type Switcher Tabs (+ Scout users) */}
           <div>
-            <MediaTypeSwitcher value={mediaType} onChange={chooseType} />
+            <MediaTypeSwitcher
+              value={mediaType}
+              onChange={chooseType}
+              includeUsers
+            />
           </div>
         </div>
 
@@ -135,7 +174,11 @@ function SearchPage() {
             type="search"
             value={initialQuery}
             onChange={(e) => setInputQuery(e.target.value)}
-            placeholder={t('search.placeholder')}
+            placeholder={
+              searchingUsers
+                ? t('search.usersPlaceholder', 'Search by name or @username…')
+                : t('search.placeholder')
+            }
             aria-label={t('navigation.search')}
             className="w-full h-14 ps-12 pe-12 rounded-2xl bg-surface/80 border border-border/60 text-foreground placeholder:text-muted/60 text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-inner"
             autoFocus
@@ -170,6 +213,64 @@ function SearchPage() {
                 {t('account.retry')}
               </button>
             </div>
+          ) : searchingUsers ? (
+            isLoading ? (
+              <p role="status" className="text-sm text-muted">
+                {ar ? 'جارٍ البحث عن المستخدمين…' : 'Searching Scout users…'}
+              </p>
+            ) : userResults.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {userResults.map((u) => {
+                  const displayName =
+                    [u.firstName, u.lastName].filter(Boolean).join(' ') ||
+                    u.username
+                  const avatar = avatarUrl(u.avatar?.url)
+                  return (
+                    <Link
+                      key={u._id}
+                      to={`/u/${encodeURIComponent(u.username)}`}
+                      className="flex items-center gap-4 rounded-2xl border border-border/70 bg-surface p-4 transition hover:border-primary"
+                    >
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-border bg-surface-elevated grid place-items-center text-lg font-bold text-primary">
+                        {avatar ? (
+                          <img
+                            src={avatar}
+                            alt=""
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          displayName.slice(0, 1).toUpperCase()
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="truncate font-semibold text-foreground">
+                          {displayName}
+                        </p>
+                        <p className="truncate text-sm text-muted" dir="ltr">
+                          @{u.username}
+                        </p>
+                        <BadgePill badge={u.badge} />
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="py-16 text-center space-y-3 rounded-2xl bg-surface/30 border border-border/40">
+                <span className="text-4xl block" aria-hidden="true">
+                  👤
+                </span>
+                <h3 className="text-xl font-bold text-foreground">
+                  {t('search.noResults', { query: debouncedQuery })}
+                </h3>
+                <p className="text-sm text-muted max-w-md mx-auto">
+                  {ar
+                    ? 'جرب البحث باسم مستخدم مختلف.'
+                    : 'Try searching for a different name or @username.'}
+                </p>
+              </div>
+            )
           ) : (isLoading || isFetching) && !hasData ? (
             <MediaGrid isLoading={true} skeletonCount={12} />
           ) : results.length > 0 ? (
@@ -179,7 +280,7 @@ function SearchPage() {
                   {t('search.updating', 'Updating results…')}
                 </p>
               )}
-              <div className={isPlaceholderData ? 'opacity-60' : undefined}>
+              <div className={mediaQuery.isPlaceholderData ? 'opacity-60' : undefined}>
                 <MediaGrid items={results} badgeVariant="" />
               </div>
             </>
@@ -208,6 +309,12 @@ function SearchPage() {
               </button>
             </div>
           )}
+        </div>
+      ) : searchingUsers ? (
+        <div className="py-12 text-center rounded-2xl bg-surface/30 border border-border/40 text-sm text-muted">
+          {ar
+            ? 'اكتب اسماً أو اسم مستخدم للعثور على أعضاء Scout.'
+            : 'Type a name or @username to find Scout members.'}
         </div>
       ) : (
         /* Empty Search Prompt & Curated Genre Quick Tags */

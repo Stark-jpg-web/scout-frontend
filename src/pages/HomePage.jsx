@@ -95,7 +95,7 @@ export default function HomePage() {
       {trending.isError && <RowError retry={() => trending.refetch()} />}
       <TrendingSpotlight
         key={mediaType}
-        items={items.slice(0, 6)}
+        items={items.slice(0, 10)}
         isLoading={trending.isPending}
       />
       <MediaCarousel

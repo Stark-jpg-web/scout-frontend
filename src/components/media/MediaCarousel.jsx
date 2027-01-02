@@ -29,6 +29,13 @@ function MediaCarousel({
   const hasMoreLocal = items.length > visibleCount
   const isRTL = document.documentElement.dir === 'rtl'
 
+  const firstKey = items[0] ? mediaKey(items[0]) : ''
+  const [prevFirstKey, setPrevFirstKey] = useState(firstKey)
+  if (firstKey !== prevFirstKey) {
+    setPrevFirstKey(firstKey)
+    setVisibleCount(8)
+  }
+
   // Smooth scroll handler with bidirectional (LTR & RTL) support
   const handleScroll = (direction) => {
     if (!scrollRef.current) return
@@ -43,40 +50,36 @@ function MediaCarousel({
           : -scrollDistance
     scrollRef.current.scrollBy({
       left: scrollDelta,
-      behavior:
-        document.documentElement.dataset.reducedMotion === 'true' ||
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
+      behavior: 'smooth',
     })
   }
 
-  // Horizontal Intersection Observer for progressive infinite loading
+  // Horizontal Intersection Observer scoped strictly to THIS carousel
   useEffect(() => {
-    if (
-      !horizontalSentinelRef.current ||
-      !hasNextPage ||
-      isFetchingNextPage ||
-      !fetchNextPage
-    ) {
-      return
+    const sentinel = horizontalSentinelRef.current
+    const root = scrollRef.current
+    if (!sentinel || !root || (!hasMoreLocal && !hasNextPage)) {
+      return undefined
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
+        if (!entries[0]?.isIntersecting) return
+        if (hasMoreLocal) {
+          setVisibleCount((count) => Math.min(items.length, count + 8))
+        } else if (hasNextPage && fetchNextPage && !isFetchingNextPage) {
           fetchNextPage()
         }
       },
       {
-        root: scrollRef.current,
-        rootMargin: '250px',
+        root,
+        rootMargin: '0px 250px 0px 250px',
       }
     )
 
-    observer.observe(horizontalSentinelRef.current)
+    observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasMoreLocal, hasNextPage, isFetchingNextPage, fetchNextPage, items.length, visibleCount])
 
   return (
     <section className="relative flex flex-col space-y-3 w-full py-2">
@@ -165,21 +168,12 @@ function MediaCarousel({
               </div>
             ))}
 
-        {hasMoreLocal && (
-          <button
-            type="button"
-            className="profile-button my-auto shrink-0 snap-start"
-            onClick={() => setVisibleCount((count) => count + 8)}
-          >
-            {t('general.loadMore')}
-          </button>
-        )}
-
-        {/* Horizontal Sentinel & Loading Indicator */}
-        {!hasMoreLocal && hasNextPage && fetchNextPage && (
+        {/* Per-carousel Horizontal Sentinel & Loading Indicator */}
+        {(hasMoreLocal || (hasNextPage && fetchNextPage)) && (
           <div
             ref={horizontalSentinelRef}
-            className="flex items-center gap-3 shrink-0 snap-start"
+            aria-hidden="true"
+            className="flex items-center gap-3 shrink-0 snap-start min-w-4"
           >
             {isFetchingNextPage && (
               <>

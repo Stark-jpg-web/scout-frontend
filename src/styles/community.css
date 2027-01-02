@@ -323,12 +323,6 @@ select:focus {
     background-color: var(--comment-surface, transparent);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .comment-target {
-    animation-duration: 0.01ms;
-    outline-color: transparent;
-  }
-}
 .notification-bell {
   position: relative;
   display: inline-flex;
@@ -564,7 +558,7 @@ select:focus {
 }
 .notification-toast {
   position: fixed;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  top: max(20px, env(safe-area-inset-top));
   right: 20px;
   z-index: 110;
   max-width: min(360px, calc(100vw - 32px));
@@ -620,7 +614,7 @@ select:focus {
 @keyframes notification-toast-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(-14px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -634,7 +628,7 @@ select:focus {
   }
   to {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
   }
 }
 

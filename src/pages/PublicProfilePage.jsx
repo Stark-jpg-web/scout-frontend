@@ -11,6 +11,9 @@ import { fetchGenres, fetchMediaDetails } from '../services/tmdb/movieApi'
 import BadgePill from '../components/account/BadgePill'
 import ShareButton from '../components/ui/ShareButton'
 import AdminDeleteAccount from '../components/account/AdminDeleteAccount'
+import AdminBadgeControl from '../components/account/AdminBadgeControl'
+import ReportDialog from '../components/account/ReportDialog'
+import { requireAccount } from '../utils/requireAccount'
 import useStore from '../store/useStore'
 
 export default function PublicProfilePage() {
@@ -24,6 +27,7 @@ export default function PublicProfilePage() {
   const ar = i18n.language.startsWith('ar')
   const language = ar ? 'ar-SA' : 'en-US'
   const [now, setNow] = useState(() => Date.now())
+  const [reportOpen, setReportOpen] = useState(false)
   const query = useQuery({
     queryKey: ['public-profile', username, viewer?._id || 'guest'],
     queryFn: ({ signal }) =>
@@ -81,6 +85,8 @@ export default function PublicProfilePage() {
       </section>
     )
   const name = user.firstName || user.username
+  const ownProfile = viewer?._id === user._id
+  const canAdmin = ['admin', 'owner'].includes(viewer?.role)
   const activeStatus =
     user.status?.text &&
     (!user.status.expiresAt || new Date(user.status.expiresAt).getTime() > now)
@@ -98,7 +104,8 @@ export default function PublicProfilePage() {
         style={
           user.banner?.artwork === 'scout-black-hole'
             ? {
-                backgroundImage: 'url("/covers/scout-black-hole.webp")',
+                backgroundImage:
+                  'linear-gradient(0deg, var(--background) 0%, transparent 55%), url("/covers/scout-black-hole.webp")',
                 backgroundPosition: 'center',
                 backgroundSize: 'contain',
                 backgroundRepeat: 'no-repeat',
@@ -138,12 +145,44 @@ export default function PublicProfilePage() {
             <BadgePill badge={user.badge} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <ShareButton username={username} profileName={name} />
-          <AdminDeleteAccount key={user._id} user={user} ar={ar} />
-        </div>
       </header>
-      <SocialPanel id={user._id} ar={ar} />
+      <SocialPanel
+        id={user._id}
+        ar={ar}
+        row2Actions={
+          <>
+            <ShareButton username={username} profileName={name} />
+            {!ownProfile && (
+              <button
+                type="button"
+                className="profile-button"
+                onClick={() =>
+                  viewer ? setReportOpen(true) : requireAccount('report')
+                }
+              >
+                {ar ? 'إبلاغ' : 'Report'}
+              </button>
+            )}
+          </>
+        }
+        adminActions={
+          canAdmin ? (
+            <>
+              <AdminBadgeControl key={`badge-${user._id}`} user={user} ar={ar} />
+              <AdminDeleteAccount key={user._id} user={user} ar={ar} />
+            </>
+          ) : null
+        }
+      />
+      {reportOpen && (
+        <ReportDialog
+          kind="users"
+          targetId={user._id}
+          targetLabel={`@${user.username}`}
+          ar={ar}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
       {user.bio && <p className="profile-bio">{user.bio}</p>}
       {user.createdAt && (
         <p className="text-muted text-xs my-6">

@@ -2,7 +2,7 @@ import ProfileCollection from '../components/account/ProfileCollection'
 import PrivacyTab from '../components/account/PrivacyTab'
 import SocialPanel from '../components/account/SocialPanel'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import useStore from '../store/useStore'
@@ -54,6 +54,7 @@ export default function ProfilePage() {
   const { data: user, isPending, isError, refetch } = useSession()
   const { acceptSession, signOut } = useAccountActions()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const tab = [
     'overview',
     'favorites',
@@ -156,6 +157,15 @@ export default function ProfilePage() {
     const timer = setTimeout(() => setMessage(''), 2600)
     return () => clearTimeout(timer)
   }, [message])
+  useEffect(() => {
+    if (tab !== 'preferences' || location.hash !== '#favorite-genres') return
+    const timer = setTimeout(() => {
+      document
+        .getElementById('favorite-genres')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [tab, location.hash])
   useEffect(() => {
     const expiry = user?.status?.expiresAt
       ? new Date(user.status.expiresAt).getTime()
@@ -599,7 +609,8 @@ export default function ProfilePage() {
         style={
           user?.banner?.artwork === 'scout-black-hole'
             ? {
-                backgroundImage: 'url("/covers/scout-black-hole.webp")',
+                backgroundImage:
+                  'linear-gradient(0deg, var(--background) 0%, transparent 55%), url("/covers/scout-black-hole.webp")',
                 backgroundPosition: 'center',
                 backgroundSize: 'contain',
                 backgroundRepeat: 'no-repeat',
@@ -664,13 +675,14 @@ export default function ProfilePage() {
           <button className="profile-button" onClick={() => open('info')}>
             {L('Edit profile', 'تعديل الملف')}
           </button>
-          <button
-            className="profile-icon"
-            aria-label={L('Preferences', 'التفضيلات')}
-            onClick={() => setParams({ tab: 'preferences' })}
-          >
-            ⚙
-          </button>
+          {user && (
+            <Link
+              className="profile-button"
+              to={`/u/${encodeURIComponent(user.username || user._id)}`}
+            >
+              {L('Public profile', 'الملف العام')}
+            </Link>
+          )}
         </div>
       </header>
       {user && (
@@ -934,23 +946,6 @@ export default function ProfilePage() {
                   </label>
                 ))}
               </div>
-              <label className="flex gap-3 items-center">
-                <input
-                  type="checkbox"
-                  checked={!!user.preferences?.reducedMotion}
-                  disabled={busy}
-                  onChange={(e) =>
-                    run(
-                      () =>
-                        save('/me/preferences', {
-                          reducedMotion: e.target.checked,
-                        }),
-                      false
-                    )
-                  }
-                />
-                {L('Reduce motion', 'تقليل الحركة')}
-              </label>
               <div className="profile-settings-grid">
                 {[
                   [
@@ -994,7 +989,7 @@ export default function ProfilePage() {
                   </label>
                 ))}
               </div>
-              <h3 className="text-lg mt-4">
+              <h3 id="favorite-genres" className="text-lg mt-4 scroll-mt-24">
                 {L('Your genres', 'أنواعك المفضلة')}
               </h3>
               <p className="text-muted text-sm">

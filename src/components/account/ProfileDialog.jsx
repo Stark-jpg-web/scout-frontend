@@ -35,6 +35,9 @@ export default function ProfileDialog({
         event.preventDefault()
         close()
       }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
     >
       <div className="flex items-center justify-between gap-6 mb-6">
         <h2 id={titleId} className="text-2xl font-semibold">

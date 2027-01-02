@@ -33,7 +33,6 @@ function AppLayout() {
       )
     apply()
     media.addEventListener('change', apply)
-    root.dataset.reducedMotion = String(!!preferences.reducedMotion)
     const language =
       preferences.language ||
       localStorage.getItem('framefinder-language') ||

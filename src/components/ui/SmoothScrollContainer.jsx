@@ -6,7 +6,6 @@ import { SmoothScrollContext } from './SmoothScrollContext.js'
 export default function SmoothScrollContainer({
   children,
   className = '',
-  reducedMotion = false,
 }) {
   const containerRef = useRef(null)
   const [scrollbarInstance, setScrollbarInstance] = useState(null)
@@ -16,8 +15,6 @@ export default function SmoothScrollContainer({
   const isTouchDevice =
     typeof window !== 'undefined' &&
     (location.pathname === '/profile' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      reducedMotion ||
       window.matchMedia('(pointer: coarse)').matches ||
       'ontouchstart' in window ||
       window.innerWidth < 768)

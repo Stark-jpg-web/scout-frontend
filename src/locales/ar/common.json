@@ -107,7 +107,9 @@
     "tryOtherType": "ابحث في {{type}} بدلاً من ذلك",
     "updating": "جاري تحديث النتائج…",
     "clear": "مسح البحث",
-    "startSearching": "ابحث في ملايين الأفلام والمسلسلات عبر TMDB."
+    "startSearching": "ابحث في ملايين الأفلام والمسلسلات عبر TMDB.",
+    "scoutUsers": "مستخدمو Scout",
+    "usersPlaceholder": "ابحث بالاسم أو @username…"
   },
   "details": {
     "playTrailer": "مشاهدة الإعلان",
@@ -371,6 +373,10 @@
     "profileFavoriteRemoveFailed": "تعذرت إزالة «{{title}}» من مفضلات ملفك. حاول مجدداً.",
     "profileAlreadyPicked": "«{{title}}» موجود بالفعل ضمن مفضلات ملفك.",
     "profilePicksFull": "لديك أربعة اختيارات بالفعل في هذه الفئة. أزل أحدها لإضافة «{{title}}».",
-    "badgeUnlocked": "تم فتح شارة جديدة: {{title}}!"
+    "badgeUnlocked": "تم فتح شارة جديدة: {{title}}!",
+    "badgeGranted": "تم منح الشارة إلى {{title}}.",
+    "badgeRevoked": "تمت إزالة الشارة من {{title}}.",
+    "reportSubmitted": "تم إرسال البلاغ بسرية إلى مشرفي Scout.",
+    "reportFailed": "تعذر إرسال البلاغ. حاول مجدداً."
   }
 }

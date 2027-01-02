@@ -137,7 +137,7 @@ export default function MediaNotifications() {
   }
   return createPortal(
     <aside
-      className="media-notification-toast fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-[100] flex items-start gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-sm shadow-xl"
+      className="media-notification-toast fixed top-[max(1rem,env(safe-area-inset-top))] z-[100] flex items-start gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-sm shadow-xl"
       dir={i18n.language.startsWith('ar') ? 'rtl' : 'ltr'}
       aria-label={t('notifications.label')}
       onMouseEnter={() => setPaused(true)}

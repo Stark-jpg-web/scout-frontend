@@ -40,9 +40,7 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
     enabled: !isLoading && totalItems > 0,
   })
   const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden)
-  const [motionReduced, setMotionReduced] = useState(false)
-  const canAnimate =
-    isPlaying && !isHovered && isInView && isPageVisible && !motionReduced
+  const canAnimate = isPlaying && !isHovered && isInView && isPageVisible
 
   // Advance to next slide
   const handleNext = useCallback(() => {
@@ -65,24 +63,9 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
   }
 
   useEffect(() => {
-    const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    const motion = () =>
-      setMotionReduced(
-        !!preference?.matches ||
-          document.documentElement.dataset.reducedMotion === 'true'
-      )
     const visibility = () => setIsPageVisible(!document.hidden)
-    const observer = new MutationObserver(motion)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-reduced-motion'],
-    })
-    motion()
-    preference?.addEventListener('change', motion)
     document.addEventListener('visibilitychange', visibility)
     return () => {
-      observer.disconnect()
-      preference?.removeEventListener('change', motion)
       document.removeEventListener('visibilitychange', visibility)
     }
   }, [])
@@ -103,11 +86,11 @@ function TrendingSpotlight({ items = [], isLoading = false, onCardClick }) {
       if (typeof rail.scrollTo === 'function') {
         rail.scrollTo({
           left: targetLeft,
-          behavior: motionReduced ? 'instant' : 'smooth',
+          behavior: 'smooth',
         })
       }
     }
-  }, [currentIndex, motionReduced])
+  }, [currentIndex])
 
   // Mobile passive touch swipe gestures (zero vertical scroll lock)
   const onTouchStart = (e) => {

@@ -16,6 +16,7 @@ import { getMediaType, mediaKey } from '../../utils/mediaIdentity'
 import { scoutRequest } from '../../services/scoutApi'
 import { avatarUrl } from '../../services/profileApi'
 import ProfileDialog from '../account/ProfileDialog'
+import ReportDialog from '../account/ReportDialog'
 
 const reactions = [
   ['like', '👍', 'Helpful', 'مفيد'],
@@ -297,15 +298,21 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                 </button>
               </div>
             </form>
-          ) : comment.containsSpoilers ? (
-            <details className="community-spoiler">
-              <summary>
-                ⚠ {ar ? 'كشف تعليق يحتوي على حرق' : 'Reveal spoiler comment'}
-              </summary>
-              <p>{comment.content}</p>
-            </details>
+          ) : comment.content ? (
+            comment.containsSpoilers ? (
+              <details className="community-spoiler">
+                <summary>
+                  ⚠ {ar ? 'كشف تعليق يحتوي على حرق' : 'Reveal spoiler comment'}
+                </summary>
+                <p>{comment.content}</p>
+              </details>
+            ) : (
+              <p className="community-content">{comment.content}</p>
+            )
           ) : (
-            <p className="community-content">{comment.content}</p>
+            <p className="text-xs italic text-muted">
+              {ar ? 'تقييم بدون تعليق' : 'Rating only'}
+            </p>
           )}
           <div className="community-actions">
             <ShareButton
@@ -447,35 +454,17 @@ function CommentBody({ comment, media, user, ar, refresh, reply = false }) {
                   </ProfileDialog>
                 )}
                 {reporting && (
-                  <ProfileDialog
-                    title={ar ? 'الإبلاغ عن تعليق' : 'Report comment'}
+                  <ReportDialog
+                    kind={kind}
+                    targetId={comment._id}
+                    targetLabel={
+                      comment.user?.username
+                        ? `@${comment.user.username}`
+                        : comment.content?.slice(0, 40)
+                    }
+                    ar={ar}
                     onClose={() => setReporting(false)}
-                  >
-                    <form
-                      className="profile-stack"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        const reason = new FormData(event.currentTarget).get(
-                          'reason'
-                        )
-                        act(async () => {
-                          await scoutRequest(
-                            '/community/reports/' + kind + '/' + comment._id,
-                            { method: 'POST', body: { reason } }
-                          )
-                          setReporting(false)
-                        })
-                      }}
-                    >
-                      <label className="profile-field">
-                        {ar ? 'سبب الإبلاغ' : 'Report reason'}
-                        <textarea name="reason" required maxLength={500} />
-                      </label>
-                      <button className="profile-primary" disabled={busy}>
-                        {ar ? 'إرسال' : 'Submit'}
-                      </button>
-                    </form>
-                  </ProfileDialog>
+                  />
                 )}
                 {!reply && (
                   <p>
@@ -864,16 +853,17 @@ export default function CommunityDiscussion({
               }}
             >
               <label className="profile-field">
-                {ar ? `مراجعتك لـ ${title}` : `Your take on ${title}`}
+                {ar
+                  ? `مراجعتك لـ ${title} (التعليق اختياري)`
+                  : `Your take on ${title} (comment optional)`}
                 <textarea
-                  required
                   rows="4"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={
                     ar
-                      ? 'مشهد لا تنساه؟ نهاية أدهشتك؟ بدون حرق غير معلن…'
-                      : 'A scene that stayed with you? An ending that surprised you? Keep unmarked spoilers out…'
+                      ? 'مشهد لا تنساه؟ نهاية أدهشتك؟ أو اختر تقييماً فقط وانشر…'
+                      : 'A scene that stayed with you? An ending that surprised you? Or publish your rating alone…'
                   }
                 />
               </label>
@@ -901,9 +891,7 @@ export default function CommunityDiscussion({
               <div className="flex gap-3 flex-wrap">
                 <button
                   className="profile-primary"
-                  disabled={
-                    saving || busy || mine.isPending || !text.trim() || !rating
-                  }
+                  disabled={saving || busy || mine.isPending || !rating}
                 >
                   {ar ? 'نشر المراجعة' : 'Publish review'} ↗
                 </button>

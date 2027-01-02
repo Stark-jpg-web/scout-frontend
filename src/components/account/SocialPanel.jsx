@@ -4,7 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../hooks/useSession'
 import { scoutRequest } from '../../services/scoutApi'
 import ProfileDialog from './ProfileDialog'
-export default function SocialPanel({ id, ar }) {
+export default function SocialPanel({
+  id,
+  ar,
+  row2Actions = null,
+  adminActions = null,
+  showBlock = true,
+}) {
   const { data: viewer } = useSession(),
     client = useQueryClient(),
     [list, setList] = useState(''),
@@ -42,9 +48,25 @@ export default function SocialPanel({ id, ar }) {
       setBusy(false)
     }
   }
+  const blockButton = showBlock && viewer && !own && summary.data && (
+    <button
+      className="profile-button"
+      disabled={busy}
+      onClick={() => action(summary.data.blockedByMe ? 'unblock' : 'block')}
+    >
+      {summary.data.blockedByMe
+        ? ar
+          ? 'إلغاء الحظر'
+          : 'Unblock'
+        : ar
+          ? 'حظر الحساب'
+          : 'Block account'}
+    </button>
+  )
   return (
-    <section className="social-panel">
-      <div className="flex flex-wrap gap-4">
+    <section className="social-panel space-y-3">
+      {/* Row 1: Followers count, Following count, Follow */}
+      <div className="flex flex-wrap items-center gap-3">
         {['followers', 'following'].map((kind) => (
           <button
             className="profile-button"
@@ -92,29 +114,25 @@ export default function SocialPanel({ id, ar }) {
                   : 'Follow'}
           </button>
         )}
-        {viewer && !own && summary.data && (
-          <button
-            className="profile-button"
-            disabled={busy}
-            onClick={() =>
-              action(summary.data.blockedByMe ? 'unblock' : 'block')
-            }
-          >
-            {summary.data.blockedByMe
-              ? ar
-                ? 'إلغاء الحظر'
-                : 'Unblock'
-              : ar
-                ? 'حظر الحساب'
-                : 'Block account'}
-          </button>
-        )}
         {!viewer && (
           <Link to="/login" className="profile-button">
             {ar ? 'سجل الدخول للمتابعة' : 'Sign in to follow'}
           </Link>
         )}
       </div>
+      {/* Row 2: Share, Block, Report */}
+      {(row2Actions || blockButton) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {row2Actions}
+          {blockButton}
+        </div>
+      )}
+      {/* Row 3: Admin controls */}
+      {adminActions && (
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {adminActions}
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {summary.isError && (
         <button onClick={() => summary.refetch()}>

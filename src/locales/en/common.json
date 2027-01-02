@@ -107,7 +107,9 @@
     "tryOtherType": "Search {{type}} instead",
     "updating": "Updating results…",
     "clear": "Clear search",
-    "startSearching": "Search millions of movies and TV shows across TMDB."
+    "startSearching": "Search millions of movies and TV shows across TMDB.",
+    "scoutUsers": "Scout users",
+    "usersPlaceholder": "Search by name or @username…"
   },
   "details": {
     "playTrailer": "Watch Trailer",
@@ -371,6 +373,10 @@
     "profileFavoriteRemoveFailed": "Couldn’t remove {{title}} from your profile favorites. Please try again.",
     "profileAlreadyPicked": "{{title}} is already one of your profile favorites.",
     "profilePicksFull": "Your profile already has four picks in this category. Remove one to add {{title}}.",
-    "badgeUnlocked": "New badge unlocked: {{title}}!"
+    "badgeUnlocked": "New badge unlocked: {{title}}!",
+    "badgeGranted": "Badge granted to {{title}}.",
+    "badgeRevoked": "Badge removed from {{title}}.",
+    "reportSubmitted": "Report sent privately to Scout moderators.",
+    "reportFailed": "Couldn’t submit report. Please try again."
   }
 }

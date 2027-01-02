@@ -54,8 +54,16 @@ export default function PreferredGenres({ onCardClick }) {
   return (
     <section
       ref={rowRef}
-      className="min-h-[20rem] sm:min-h-[25rem] md:min-h-[29rem]"
+      className="min-h-[20rem] sm:min-h-[25rem] md:min-h-[29rem] space-y-2"
     >
+      <div className="flex justify-end px-1">
+        <Link
+          to="/profile?tab=preferences#favorite-genres"
+          className="profile-text-button text-xs sm:text-sm font-medium hover:underline underline-offset-4"
+        >
+          {ar ? 'ضبط أنواعك المفضلة' : 'Fine-tune your genres'} ↗
+        </Link>
+      </div>
       {!near ? (
         <h2 className="text-lg font-bold">
           {ar ? 'من أنواعك المفضلة' : 'From your favorite genres'}
@@ -81,9 +89,6 @@ export default function PreferredGenres({ onCardClick }) {
           onCardClick={onCardClick}
         />
       )}
-      <Link to="/profile?tab=preferences" className="profile-text-button">
-        {ar ? 'ضبط أنواعك المفضلة' : 'Fine-tune your genres'} ↗
-      </Link>
     </section>
   )
 }

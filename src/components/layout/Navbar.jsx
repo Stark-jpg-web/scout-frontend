@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FaSignOutAlt } from 'react-icons/fa'
@@ -8,6 +8,7 @@ import SettingsDropdown from '../ui/SettingsDropdown'
 import AccountButton from '../account/AccountButton'
 import NotificationBell from '../account/NotificationBell'
 import { useAccountActions, useSession } from '../../hooks/useSession'
+import { useDismissMenu } from '../../hooks/useDismissMenu'
 
 export default function Navbar() {
   const { t, i18n } = useTranslation()
@@ -15,6 +16,9 @@ export default function Navbar() {
   const { data: user } = useSession()
   const { signOut } = useAccountActions()
   const [open, setOpen] = useState(false)
+  const headerRef = useRef(null)
+  const closeMenu = useCallback(() => setOpen(false), [])
+  useDismissMenu(open, headerRef, closeMenu)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   const links = [
@@ -70,7 +74,10 @@ export default function Navbar() {
     }
   }
   return (
-    <header className="relative z-50 border-b border-border bg-surface text-foreground">
+    <header
+      ref={headerRef}
+      className="relative z-50 border-b border-border bg-surface text-foreground"
+    >
       <div className="flex min-h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link to="/" aria-label="Scout" className="flex items-center gap-2">
           <BrandLogo size="default" />
@@ -110,9 +117,6 @@ export default function Navbar() {
         <nav
           id="mobile-nav-menu"
           className="flex flex-col p-4 border-t border-border md:hidden"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false)
-          }}
         >
           {navigation}
           <div className="mt-3 border-t border-border pt-3">

@@ -77,6 +77,10 @@ export default function AccountPage() {
         const result = await accountRequest('/access/verify', {
           body: { token },
         })
+        if (result.data.next === 'authenticated') {
+          await acceptSession(result)
+          return
+        }
         setEmail(result.data.email)
         setTicket(result.data.signupTicket || '')
         setStage(result.data.next === 'signup' ? 'signup' : 'password')
